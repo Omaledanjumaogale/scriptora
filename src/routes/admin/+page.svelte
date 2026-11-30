@@ -2,6 +2,7 @@
 import { onMount } from 'svelte';
 import Icon from '$lib/components/Icon.svelte';
 import { SITE } from '$lib/config';
+import { naira } from '$lib/money';
 
 type Overview = {
 	workspaces: number;
@@ -10,6 +11,7 @@ type Overview = {
 	runs: number;
 	liveRuns: number;
 	revenue: number;
+	stateBytes: number;
 	booksList: Array<Record<string, unknown>>;
 	members: Array<Record<string, unknown>>;
 	recent: Array<Record<string, unknown>>;
@@ -41,7 +43,35 @@ let busy = $state(false);
 let error = $state('');
 let notice = $state('');
 let data = $state<AdminData | null>(null);
-let tab = $state<'workspaces' | 'books' | 'endpoints'>('workspaces');
+let tab = $state<'workspaces' | 'books' | 'analytics' | 'agents' | 'endpoints'>('workspaces');
+
+// Agent fleet — operator roster ported from the former /app/agents dashboard.
+const agents = [
+	{ id: 'orchestrator', name: 'Orchestrator', icon: 'git-merge', role: 'Routes work and maintains pipeline state.', model: 'studio-architect-1', status: 'ready', recent: '31 jobs routed' },
+	{ id: 'research', name: 'Research', icon: 'search', role: 'Collects approved sources and builds the retrieval index.', model: 'studio-research-1', status: 'ready', recent: '12 sources indexed' },
+	{ id: 'concept', name: 'Concept', icon: 'lightbulb', role: 'Turns a brief into promise, logline, themes, hooks and USPs.', model: 'studio-architect-1', status: 'ready', recent: '3 concepts this month' },
+	{ id: 'outliner', name: 'Outliner', icon: 'list', role: 'Designs parts, chapters and scenes with dramatic purpose.', model: 'studio-architect-1', status: 'ready', recent: '36 scenes mapped' },
+	{ id: 'character', name: 'Character', icon: 'users', role: 'Builds want / need / wound / arc and voice fingerprints.', model: 'studio-architect-1', status: 'ready', recent: '6 characters' },
+	{ id: 'world', name: 'Worldbuilder', icon: 'globe', role: 'Maintains places, factions, rules, glossary and timeline.', model: 'studio-architect-1', status: 'ready', recent: '6 entries' },
+	{ id: 'writer', name: 'Chapter Writer', icon: 'feather', role: 'Drafts complete chapters with a re-applied voice anchor.', model: 'agnes-3.0-flash', status: 'running', recent: '9 chapters drafted' },
+	{ id: 'editor', name: 'Editor', icon: 'pen', role: 'Line edits for clarity, rhythm and voice; applies AI-ism sweep.', model: 'studio-editor-1', status: 'ready', recent: '412 suggestions' },
+	{ id: 'continuity', name: 'Continuity Auditor', icon: 'shield', role: 'Checks every claim against canon and the narrative graph.', model: 'studio-editor-1', status: 'paused', recent: '3 findings' },
+	{ id: 'designer', name: 'Cover Designer', icon: 'palette', role: 'Builds cover directions, typography and back-cover copy.', model: 'studio-design-1', status: 'ready', recent: 'Midnight / rings' },
+	{ id: 'producer', name: 'Production', icon: 'download', role: 'Assembles front/back matter, EPUB, PDF and validation.', model: 'studio-format-1', status: 'ready', recent: '0 errors' }
+];
+const analyticsBooks = $derived((data?.overview?.booksList ?? []) as Array<Record<string, unknown>>);
+const analyticsMaxWords = $derived(Math.max(1, ...analyticsBooks.map((b) => Number(b.wordCount ?? 0))));
+const analyticsR2 = $derived((data?.overview?.members ?? []).filter((m: Record<string, unknown>) => m.storage === 'r2').length);
+const agentMatrix = [
+	['Concept', 'canon', 'concept', '—', '—', 'Blueprint gate'],
+	['Outliner', 'canon', 'outline', '—', '—', 'Blueprint gate'],
+	['Character / World', 'canon', 'bible', '—', '—', 'Canon lock'],
+	['Chapter Writer', 'canon', 'chapters', 'suggestions', '—', 'Editorial gate'],
+	['Editor', 'chapters', 'suggestions', 'chapters', '—', 'Chapter approval'],
+	['Continuity', 'all', 'findings', '—', '—', 'Human decision'],
+	['Cover Designer', 'concept', 'cover', '—', '—', 'Owner selection'],
+	['Production', 'all', 'exports', '—', 'export', 'Publication release']
+];
 
 const integrationMeta: Record<string, { label: string; detail: string }> = {
 	convex: { label: 'Convex', detail: 'Live studio state + HTTP actions' },
@@ -51,12 +81,17 @@ const integrationMeta: Record<string, { label: string; detail: string }> = {
 	github: { label: 'GitHub OAuth', detail: 'Developer sign-in' },
 	r2: { label: 'R2 assets', detail: 'Covers, exports, manuscripts' },
 	ewin: { label: 'E-WIN hub', detail: 'Ecosystem registration + SSO links' },
+	wallet: { label: 'Central wallet', detail: 'E-WIN payg bridge · heartbeat' },
 	workersAi: { label: 'Cloudflare API', detail: 'Pages + R2 management token' }
 };
 
 const str = (value: unknown) => (value === null || value === undefined ? '—' : String(value));
 const num = (value: unknown) => (typeof value === 'number' ? value.toLocaleString() : '0');
-const money = (value: unknown) => `$${Number(value ?? 0).toLocaleString()}`;
+const money = (value: unknown) => naira(Number(value ?? 0));
+const kb = (value: unknown) => {
+	const n = Number(value ?? 0);
+	return n > 1_048_576 ? `${(n / 1_048_576).toFixed(1)} MB` : `${Math.round(n / 1024)} KB`;
+};
 const when = (value: unknown) => {
 	if (!value) return '—';
 	const date = new Date(String(value));
@@ -124,6 +159,23 @@ async function testEmail() {
 		notice = 'Deliverability test accepted by Resend.';
 	} catch (err) {
 		error = err instanceof Error ? err.message : 'Email failed';
+	} finally {
+		busy = false;
+	}
+}
+
+async function heartbeat() {
+	busy = true;
+	notice = '';
+	error = '';
+	try {
+		const res = await fetch('/api/admin/heartbeat', { method: 'POST', credentials: 'same-origin' });
+		const body = (await res.json()) as { ok?: boolean; error?: string; hint?: string; configured?: boolean };
+		if (body.ok) notice = 'Wallet heartbeat accepted by the E-WIN hub.';
+		else if (body.configured === false) notice = body.hint ?? 'Central wallet not configured yet.';
+		else throw new Error(body.error ?? 'Heartbeat failed');
+	} catch (err) {
+		error = err instanceof Error ? err.message : 'Heartbeat failed';
 	} finally {
 		busy = false;
 	}
@@ -209,6 +261,7 @@ onMount(load);
 				<div class="flex flex-wrap gap-2">
 					<a class="btn btn-secondary btn-sm" href="/app"><Icon name="library" size={13} /> Open studio</a>
 					<a class="btn btn-secondary btn-sm" href={SITE.ewinEcosystem} target="_blank" rel="noreferrer"><Icon name="arrow-up-right" size={13} /> Ecosystem</a>
+					<button class="btn btn-secondary btn-sm" onclick={heartbeat} disabled={busy}><Icon name="pulse" size={13} /> Wallet heartbeat</button>
 					<button class="btn btn-primary btn-sm" onclick={testEmail} disabled={busy}><Icon name="mail" size={13} /> Send test email</button>
 				</div>
 			</div>
@@ -222,8 +275,8 @@ onMount(load);
 					['Books', data.overview?.books ?? 0, 'in catalogue'],
 					['Words', data.overview?.words ?? 0, 'drafted'],
 					['Runs', data.overview?.runs ?? 0, `${data.overview?.liveRuns ?? 0} live`],
-					['Revenue', money(data.overview?.revenue), 'annualised'],
-					['Plan', '$5k', 'enterprise/yr']
+					['Wallet revenue', money(data.overview?.revenue), '₦5,000 / e-book'],
+					['State stored', kb(data.overview?.stateBytes), data.overview ? `${analyticsR2} ws on R2` : '']
 				] as row}
 					<div class="card p-4">
 						<p class="text-[10px] uppercase tracking-[0.12em] text-faint">{row[0]}</p>
@@ -285,7 +338,7 @@ onMount(load);
 				<div class="flex flex-wrap items-center gap-2 border-b border-line px-4 py-3">
 					<h2 class="font-display text-[19px]">Live data</h2>
 					<div class="ml-auto flex gap-1 rounded-lg border border-line p-0.5">
-						{#each [['workspaces', 'Workspaces'], ['books', 'Books'], ['endpoints', 'Runtime']] as [id, label]}
+						{#each [['workspaces', 'Workspaces'], ['books', 'Books'], ['analytics', 'Analytics'], ['agents', 'Agents'], ['endpoints', 'Runtime']] as [id, label]}
 							<button
 								class="rounded-md px-2.5 py-1 text-[10.5px] transition {tab === id ? 'bg-white/[0.07] text-ink' : 'text-faint hover:text-muted'}"
 								onclick={() => (tab = id as typeof tab)}
@@ -347,6 +400,98 @@ onMount(load);
 								{/each}
 							</tbody>
 						</table>
+					</div>
+				{:else if tab === 'analytics'}
+						<div class="grid gap-3 p-4 sm:grid-cols-2 lg:grid-cols-4">
+							{#each [
+								['Catalogue words', num(data.overview?.words), 'across all workspaces'],
+								['Wallet revenue', money(data.overview?.revenue), '₦5,000 per e-book'],
+								['Books', num(data.overview?.books), 'in catalogues'],
+								['State stored', kb(data.overview?.stateBytes), 'R2 + legacy inline']
+							] as row}
+								<div class="rounded-lg border border-line bg-white/[0.02] p-3">
+									<p class="text-[9px] uppercase tracking-[0.1em] text-faint">{row[0]}</p>
+									<p class="mt-1 font-display text-[20px] text-ink">{row[1]}</p>
+									<p class="text-[9px] text-faint">{row[2]}</p>
+								</div>
+							{/each}
+						</div>
+						<div class="border-t border-line p-4">
+							<p class="text-[10px] uppercase tracking-[0.1em] text-faint">Words by title</p>
+							<div class="mt-3 space-y-2.5">
+								{#each analyticsBooks.slice(0, 12) as b}
+									<div>
+										<div class="flex items-center justify-between text-[10px]">
+											<span class="truncate text-muted">{str(b.title)}</span>
+											<span class="mono shrink-0 text-ink">{num(b.wordCount)} words</span>
+										</div>
+										<div class="mt-1 h-2 overflow-hidden rounded-full bg-white/[0.05]">
+											<div class="h-full rounded-full bg-gradient-to-r from-gold-deep to-gold" style="width:{Math.max(2, (Number(b.wordCount ?? 0) / analyticsMaxWords) * 100)}%"></div>
+										</div>
+									</div>
+								{:else}
+									<p class="py-4 text-center text-[11px] text-faint">No live books yet.</p>
+								{/each}
+							</div>
+						</div>
+						<div class="grid gap-3 border-t border-line p-4 sm:grid-cols-2">
+							<div class="rounded-lg border border-line bg-white/[0.02] p-3">
+								<p class="text-[9px] uppercase tracking-[0.1em] text-faint">Storage mix</p>
+								<div class="mt-2 space-y-1.5">
+									{#each [['On R2 (bulk payload)', analyticsR2], ['Inline (legacy)', (data.overview?.members ?? []).length - analyticsR2]] as [label, n]}
+										<div class="flex justify-between text-[10px]"><span class="text-muted">{label}</span><span class="mono text-ink">{num(n)}</span></div>
+									{/each}
+								</div>
+							</div>
+							<div class="rounded-lg border border-line bg-white/[0.02] p-3">
+								<p class="text-[9px] uppercase tracking-[0.1em] text-faint">Run totals</p>
+								<div class="mt-2 space-y-1.5">
+									<div class="flex justify-between text-[10px]"><span class="text-muted">Pipeline runs</span><span class="mono text-ink">{num(data.overview?.runs)}</span></div>
+									<div class="flex justify-between text-[10px]"><span class="text-muted">Live AGNES runs</span><span class="mono text-ink">{num(data.overview?.liveRuns)}</span></div>
+									<div class="flex justify-between text-[10px]"><span class="text-muted">Workspaces</span><span class="mono text-ink">{num(data.overview?.workspaces)}</span></div>
+								</div>
+							</div>
+						</div>
+				{:else if tab === 'agents'}
+					<div class="grid gap-3 p-4 sm:grid-cols-2 xl:grid-cols-3">
+						{#each agents as agent}
+							<div class="rounded-lg border border-line bg-white/[0.02] p-3">
+								<div class="flex items-start justify-between">
+									<span class="flex h-8 w-8 items-center justify-center rounded-lg border border-line bg-white/[0.03] text-gold"><Icon name={agent.icon} size={15} /></span>
+									<span class="flex items-center gap-1.5 text-[9px] capitalize {agent.status === 'running' ? 'text-gold' : agent.status === 'paused' ? 'text-warning' : 'text-teal'}">
+										<span class="h-1.5 w-1.5 rounded-full {agent.status === 'running' ? 'bg-gold pulse-dot' : agent.status === 'paused' ? 'bg-warning' : 'bg-teal'}"></span>{agent.status}
+									</span>
+								</div>
+								<h3 class="mt-2.5 text-[12px] font-semibold text-ink">{agent.name}</h3>
+								<p class="mt-1 text-[10px] leading-relaxed text-muted">{agent.role}</p>
+								<div class="mt-2 flex items-center justify-between border-t border-line pt-2">
+									<span class="mono text-[8.5px] text-faint">{agent.model}</span>
+									<span class="text-[9px] text-faint">{agent.recent}</span>
+								</div>
+							</div>
+						{/each}
+					</div>
+					<div class="border-t border-line p-4">
+						<p class="text-[10px] uppercase tracking-[0.1em] text-faint">Permission matrix · least privilege by default</p>
+						<div class="mt-3 overflow-x-auto">
+							<table class="w-full min-w-[560px] text-left text-[11px]">
+								<thead class="border-b border-line text-[9px] uppercase tracking-[0.1em] text-faint">
+									<tr><th class="py-2 pr-4 font-medium">Agent</th><th class="px-2 py-2 font-medium">Read</th><th class="px-2 py-2 font-medium">Draft</th><th class="px-2 py-2 font-medium">Write</th><th class="px-2 py-2 font-medium">Publish</th><th class="px-2 py-2 font-medium">Gate</th></tr>
+								</thead>
+								<tbody>
+									{#each agentMatrix as row}
+										<tr class="border-b border-line/70 last:border-0">
+											<td class="py-2.5 pr-4 text-ink">{row[0]}</td>
+											<td class="px-2 py-2.5"><span class="chip !px-1.5 !py-0 !text-[8px]">{row[1]}</span></td>
+											<td class="px-2 py-2.5"><span class="chip !px-1.5 !py-0 !text-[8px]">{row[2]}</span></td>
+											<td class="px-2 py-2.5"><span class="chip !px-1.5 !py-0 !text-[8px] {row[3] === '—' ? '' : 'chip-teal'}">{row[3]}</span></td>
+											<td class="px-2 py-2.5"><span class="chip !px-1.5 !py-0 !text-[8px] {row[4] === '—' ? '' : 'chip-rose'}">{row[4]}</span></td>
+											<td class="px-2 py-2.5 text-[9px] text-faint">{row[5]}</td>
+										</tr>
+									{/each}
+								</tbody>
+							</table>
+						</div>
 					</div>
 				{:else}
 					<div class="grid gap-2 p-4 sm:grid-cols-2">

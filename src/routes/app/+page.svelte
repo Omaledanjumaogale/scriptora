@@ -233,7 +233,7 @@ function stageIndex(stage: string) {
 					<h3 class="font-display text-[18px] text-ink">Working specialists</h3>
 					<p class="mt-0.5 text-[11px] text-muted">Every agent reads the same locked canon.</p>
 				</div>
-				<button class="btn btn-secondary btn-sm" onclick={() => goto('/app/agents')}>Roster <Icon name="arrow-right" size={12} /></button>
+				<button class="btn btn-secondary btn-sm" onclick={() => goto('/app/studio')}>Pipelines <Icon name="arrow-right" size={12} /></button>
 			</div>
 			<div class="mt-4 grid gap-2 sm:grid-cols-2">
 				{#each [['Drafting Agent', 'studio-prose-1', 'running', 'Ch 10 · The Quiet Part'], ['Continuity Auditor', 'studio-editor-1', 'done', '3 findings this pass'], ['Research Agent', 'studio-research-1', 'done', '12 sources indexed'], ['Cover Designer', 'studio-design-1', 'idle', 'Midnight / rings selected']] as [name, model, state, note]}

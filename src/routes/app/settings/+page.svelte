@@ -116,7 +116,7 @@ function resetDemo() {
 				<h2 class="font-display text-[19px] text-ink">Workspace</h2>
 				<div class="mt-4 grid gap-4 sm:grid-cols-2">
 					<div><label class="label" for="w">Name</label><input id="w" class="input" bind:value={wsName} /></div>
-					<div><label class="label" for="plan">Plan</label><input id="plan" class="input" value="Enterprise · $5,000 / year" disabled /></div>
+					<div><label class="label" for="plan">Plan</label><input id="plan" class="input" value="Pay per e-book · ₦5,000 (NGN)" disabled /></div>
 					<div><label class="label" for="region">Data region</label><select id="region" class="select"><option>US East</option><option>EU West</option><option>UK</option></select></div>
 					<div><label class="label" for="lang">Default language</label><select id="lang" class="select"><option>English (US)</option><option>English (UK)</option><option>French</option><option>Spanish</option></select></div>
 				</div>

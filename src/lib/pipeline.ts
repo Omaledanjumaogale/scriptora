@@ -359,11 +359,11 @@ async function execute(runId: string, bookId: string, kind: PipelineKind, option
 			progress: 100,
 			finishedAt: new Date().toISOString()
 		});
-		studio.appendLog(runId, `Pipeline complete · $${run.cost.toFixed(2)} · ${Math.round(run.tokens / 1000)}k tokens`, 'ok');
+		studio.appendLog(runId, `Pipeline complete · ₦${run.cost.toFixed(2)} · ${Math.round(run.tokens / 1000)}k tokens`, 'ok');
 		studio.addActivity({
 			kind: 'agent',
 			title: `${run.pipeline} complete`,
-			detail: `${book.title} · ${run.steps.length} steps · $${run.cost.toFixed(2)}`,
+			detail: `${book.title} · ${run.steps.length} steps · ₦${run.cost.toFixed(2)}`,
 			bookId
 		});
 		studio.notify(`${run.pipeline} complete — ${book.title}`);

@@ -11,7 +11,8 @@ import {
 } from './engine';
 import type { Activity, AgentRun, AppState, Book, Chapter, Workspace } from './types';
 
-export const PLAN_PRICE = 5000;
+/** Naira price charged per completed, downloadable e-book (NGN-only platform). */
+export const BOOK_PRICE = 5000;
 const now = Date.now();
 const iso = (daysAgo: number, hoursAgo = 0) =>
 	new Date(now - daysAgo * 86_400_000 - hoursAgo * 3_600_000).toISOString();
@@ -292,7 +293,7 @@ export function createSeedState(): AppState {
 				{ t: iso(2, 2.4), level: 'ok', message: 'Ch 5 complete. Continuity check passed (0 blockers).' },
 				{ t: iso(2, 1.8), level: 'ok', message: 'Ch 6 complete. 2 factual claims flagged for citation.' },
 				{ t: iso(2, 1.1), level: 'ok', message: 'Ch 7 complete. Editorial pass applied 96 suggestions.' },
-				{ t: iso(2, 1), level: 'ok', message: 'Run complete. Cost $6.14 across 241.8k tokens.' }
+				{ t: iso(2, 1), level: 'ok', message: 'Run complete. Internal cost ₦6.14 across 241.8k tokens.' }
 			]
 		},
 		{
@@ -373,18 +374,18 @@ export function createSeedState(): AppState {
 			detail: 'Invited as editor with manuscript permissions.',
 			at: iso(9)
 		},
-		{ id: 'a7', kind: 'billing', title: 'Enterprise plan renewed', detail: '$5,000.00 annual subscription paid.', at: iso(34) }
+		{ id: 'a7', kind: 'billing', title: 'E-book published', detail: '₦5,000.00 debited from E-WIN central wallet — The Midnight Archive EPUB.', at: iso(34) }
 	];
 
 	const workspace: Workspace = {
 		id: 'ws-scriptora',
 		name: 'Venn & Co. Publishing',
-		plan: 'enterprise',
+		plan: 'per-book',
 		seats: 10,
 		seatsUsed: 3,
-		price: PLAN_PRICE,
-		currency: 'USD',
-		interval: 'year',
+		price: BOOK_PRICE,
+		currency: 'NGN',
+		interval: 'book',
 		renewal: new Date(now + 331 * 86_400_000).toISOString().slice(0, 10),
 		status: 'active',
 		booksThisMonth: 3,
@@ -394,19 +395,21 @@ export function createSeedState(): AppState {
 		invoices: [
 			{
 				id: 'inv-1',
-				number: 'SCR-2026-0041',
+				number: 'SCR-2026-0114',
 				date: iso(34),
-				amount: PLAN_PRICE,
+				amount: BOOK_PRICE,
+				currency: 'NGN',
 				status: 'paid',
-				description: 'Scriptora Enterprise — annual subscription'
+				description: 'E-book export — The Midnight Archive (EPUB 3)'
 			},
 			{
 				id: 'inv-2',
-				number: 'SCR-2025-0032',
+				number: 'SCR-2025-0387',
 				date: iso(399),
-				amount: PLAN_PRICE,
+				amount: BOOK_PRICE,
+				currency: 'NGN',
 				status: 'paid',
-				description: 'Scriptora Enterprise — annual subscription'
+				description: 'E-book export — Letters to the Lagoon (EPUB 3)'
 			}
 		],
 		providers: [

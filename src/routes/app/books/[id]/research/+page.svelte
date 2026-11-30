@@ -1,6 +1,7 @@
 <script lang="ts">
 import { page } from '$app/state';
 import { studio } from '$lib/store.svelte';
+import { naira } from '$lib/money';
 import { startPipeline } from '$lib/pipeline';
 import Icon from '$lib/components/Icon.svelte';
 import Donut from '$lib/components/Donut.svelte';
@@ -88,7 +89,7 @@ function rerun() {
 								<p class="mt-0.5 text-[9.5px] leading-relaxed text-muted">{c.angle}</p>
 							</div>
 							<div class="shrink-0 text-right">
-								<p class="mono text-[11px] text-ink">${c.price.toFixed(2)}</p>
+								<p class="mono text-[11px] text-ink">{naira(c.price)}</p>
 								<p class="text-[9px] text-faint">★ {c.rating} · {c.reviews.toLocaleString()}</p>
 							</div>
 						</div>
@@ -101,13 +102,13 @@ function rerun() {
 			<div class="card p-5">
 				<p class="eyebrow">Price band</p>
 				<div class="mt-2 flex items-baseline gap-2">
-					<span class="font-display text-[38px] text-ink">${book.research.suggestedPrice.toFixed(2)}</span>
+					<span class="font-display text-[38px] text-ink">{naira(book.research.suggestedPrice)}</span>
 					<span class="text-[11px] text-faint">recommended ebook</span>
 				</div>
 				<div class="mt-3 flex items-center gap-2 text-[10px] text-faint">
-					<span>Low ${book.research.priceMin.toFixed(2)}</span>
+					<span>Low {naira(book.research.priceMin)}</span>
 					<span class="h-1 flex-1 overflow-hidden rounded-full bg-white/10"><span class="block h-full w-2/3 bg-gradient-to-r from-gold-deep to-gold"></span></span>
-					<span>High ${book.research.priceMax.toFixed(2)}</span>
+					<span>High {naira(book.research.priceMax)}</span>
 				</div>
 				<p class="mt-3 text-[10.5px] leading-relaxed text-muted">{book.research.audienceInsight}</p>
 			</div>
@@ -127,13 +128,13 @@ function rerun() {
 
 			<div class="card p-5">
 				<h3 class="text-[12px] font-semibold text-ink">Production cost estimate</h3>
-				<p class="mt-1 text-[10px] text-faint">At current provider rates. Actual cost is tracked per run.</p>
+				<p class="mt-1 text-[10px] text-faint">Internal agent cost, NGN. Actual cost is tracked per run.</p>
 				<div class="mt-3 space-y-1.5">
 					{#each book.research.costEstimate as c}
-						<div class="flex justify-between text-[10.5px]"><span class="text-muted">{c.label}</span><span class="mono text-ink">${c.value.toFixed(2)}</span></div>
+						<div class="flex justify-between text-[10.5px]"><span class="text-muted">{c.label}</span><span class="mono text-ink">{naira(c.value)}</span></div>
 					{/each}
 				</div>
-				<div class="mt-3 flex justify-between border-t border-line pt-3 text-[11px]"><span class="text-faint">Estimated total</span><span class="mono text-gold">${totalCost.toFixed(2)}</span></div>
+				<div class="mt-3 flex justify-between border-t border-line pt-3 text-[11px]"><span class="text-faint">Estimated total</span><span class="mono text-gold">{naira(totalCost)}</span></div>
 			</div>
 
 			<div class="card p-5">

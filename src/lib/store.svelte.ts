@@ -12,7 +12,7 @@ import {
 	defaultConfig,
 	slugify
 } from './engine';
-import { createSeedState, DEMO_USER, PLAN_PRICE, uid } from './seed';
+import { createSeedState, DEMO_USER, BOOK_PRICE, uid } from './seed';
 import type { Activity, AgentRun, AppState, Book, Chapter, User } from './types';
 
 const KEY = 'scriptora.workspace.v1';
@@ -24,6 +24,8 @@ export type LiveSession = {
 	avatar?: string;
 	provider: 'google' | 'github';
 	workspaceKey: string;
+	/** Server-verified: this signed-in email is the configured super admin. */
+	isSuperAdmin?: boolean;
 };
 
 type BriefInput = {
@@ -72,12 +74,13 @@ class StudioStore {
 			const data = (await res.json()) as {
 				authenticated: boolean;
 				user?: { email: string; name: string; avatar?: string; provider: 'google' | 'github'; workspaceKey: string };
+				isSuperAdmin?: boolean;
 			};
 			if (!data.authenticated || !data.user) {
 				this.syncStatus = 'mock';
 				return;
 			}
-			this.session = data.user;
+			this.session = { ...data.user, isSuperAdmin: data.isSuperAdmin === true };
 			this.applySessionIdentity();
 			await this.pullRemote();
 		} catch (error) {
@@ -293,21 +296,35 @@ class StudioStore {
 		this.state.onboarded = true;
 		this.state.workspace.status = 'active';
 		if (company.trim()) this.state.workspace.name = company.trim();
-		if (!this.state.workspace.invoices.some((i) => i.description.includes('Enterprise'))) {
-			this.state.workspace.invoices.unshift({
-				id: uid('inv'),
-				number: `SCR-${new Date().getFullYear()}-${String(Math.floor(Math.random() * 9000) + 1000)}`,
-				date: new Date().toISOString(),
-				amount: PLAN_PRICE,
-				status: 'paid',
-				description: 'Scriptora Enterprise — annual subscription'
-			});
-		}
-		this.state.workspace.renewal = new Date(Date.now() + 365 * 86_400_000).toISOString().slice(0, 10);
+		this.state.workspace.plan = 'per-book';
+		this.state.workspace.currency = 'NGN';
+		this.state.workspace.price = BOOK_PRICE;
+		this.state.workspace.interval = 'book';
 		this.addActivity({
 			kind: 'billing',
-			title: 'Enterprise plan activated',
-			detail: `$5,000.00 annual subscription · ${email}`
+			title: 'Workspace activated',
+			detail: `Pay-per-book billing connected to the E-WIN central wallet · ${email}`
+		});
+		this.persist();
+	}
+
+	/** Record a ₦5,000 e-book debit (central wallet or demo fallback). */
+	recordEbookDebit(bookTitle: string, mode: 'wallet' | 'demo' | string, quoteId?: string) {
+		const invoice = {
+			id: uid('inv'),
+			number: `SCR-${new Date().getFullYear()}-${String(Math.floor(Math.random() * 9000) + 1000)}`,
+			date: new Date().toISOString(),
+			amount: BOOK_PRICE,
+			currency: 'NGN' as const,
+			status: 'paid' as const,
+			description: `E-book export — ${bookTitle}${mode === 'demo' ? ' (demo billing)' : ' (E-WIN wallet)'}`,
+			...(quoteId ? { quoteId } : {})
+		};
+		this.state.workspace.invoices.unshift(invoice);
+		this.addActivity({
+			kind: 'billing',
+			title: mode === 'wallet' ? 'E-book published' : 'E-book exported (demo)',
+			detail: `₦5,000.00 ${mode === 'wallet' ? 'debited from E-WIN central wallet' : 'recorded in demo billing'} — ${bookTitle}`
 		});
 		this.persist();
 	}

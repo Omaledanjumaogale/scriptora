@@ -1,7 +1,7 @@
 <script lang="ts">
 import { studio } from '$lib/store.svelte';
 import { goto } from '$app/navigation';
-import { PLAN_PRICE } from '$lib/seed';
+import { BOOK_PRICE_NAIRA } from '$lib/money';
 import Icon from '$lib/components/Icon.svelte';
 
 let step = $state(0);
@@ -21,25 +21,25 @@ function activate() {
 }
 
 const included = [
-	'Unlimited books, manuscripts and series',
-	'All 12 specialist agents and 8 craft protocols',
-	'Market, keyword and comparable-title intelligence',
-	'Cover design system with front / back / spine',
-	'EPUB 3, print PDF, DOCX, Markdown, HTML, TXT, JSON',
-	'Bring your own providers with routing and fallbacks',
-	'10 seats with role-based permissions',
-	'Cost caps, audit history and approval gates'
+	'Writing, drafting and editing — free',
+	'All 12 specialist agents and 8 craft protocols — free',
+	'Market, keyword and comparable-title intelligence — free',
+	'Cover design system with front / back / spine — free',
+	'Editable source exports (MD, HTML, TXT, JSON) — free',
+	'₦5,000 per completed e-book (EPUB 3 or print PDF)',
+	'Debited from your E-WIN central wallet at export',
+	'Receipts and automatic refunds on failed builds'
 ];
 </script>
 
-<svelte:head><title>Activate Scriptora Enterprise</title></svelte:head>
+<svelte:head><title>Activate your Scriptora workspace</title></svelte:head>
 
 <div class="min-h-screen bg-canvas px-5 py-10">
 	<div class="mx-auto max-w-[980px]">
 		<a href="/" class="mb-8 flex items-center gap-2.5">
 			<span class="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-gold to-gold-deep text-[#201607]"><Icon name="feather" size={15} /></span>
 			<span class="font-display text-[20px]">Scriptora</span>
-			<span class="chip chip-gold ml-1">Enterprise</span>
+			<span class="chip chip-gold ml-1">Pay per e-book</span>
 		</a>
 
 		<div class="mb-8 flex items-center gap-3">
@@ -92,28 +92,28 @@ const included = [
 						<button class="btn btn-primary" onclick={() => (step = 1)}>Continue to plan <Icon name="arrow-right" size={14} /></button>
 					</div>
 				{:else if step === 1}
-					<p class="eyebrow">Step 2 — Plan</p>
-					<h1 class="mt-2 font-display text-[30px] leading-tight">One enterprise subscription.</h1>
-					<p class="mt-2 text-[13px] text-muted">Every feature. Every agent. Every export. No usage tiers or per-book charges.</p>
+					<p class="eyebrow">Step 2 — Billing</p>
+					<h1 class="mt-2 font-display text-[30px] leading-tight">Pay per finished book.</h1>
+					<p class="mt-2 text-[13px] text-muted">Everything before export is free. Each completed, downloadable e-book is ₦5,000 (NGN), debited from your E-WIN central wallet.</p>
 					<div class="mt-6 rounded-xl border border-gold/25 bg-gold/[0.05] p-5">
 						<div class="flex items-baseline justify-between">
 							<div>
-								<p class="text-[12px] font-medium text-gold">Scriptora Enterprise</p>
-								<p class="text-[10.5px] text-faint">Annual · billed once</p>
+								<p class="text-[12px] font-medium text-gold">Scriptora per e-book</p>
+								<p class="text-[10.5px] text-faint">NGN · E-WIN central wallet</p>
 							</div>
-							<p class="font-display text-[34px] text-ink">${PLAN_PRICE.toLocaleString()}</p>
+							<p class="font-display text-[34px] text-ink">{BOOK_PRICE_NAIRA.toLocaleString('en-NG')} ₦</p>
 						</div>
 						<div class="mt-4 grid gap-2 border-t border-gold/15 pt-4 sm:grid-cols-2">
 							{#each included as f}<span class="flex items-start gap-2 text-[11.5px] text-muted"><Icon name="check" size={12} class="mt-0.5 shrink-0 text-teal" />{f}</span>{/each}
 						</div>
 					</div>
 					<div class="mt-5">
-						<label class="label" for="card">Card on file (demo)</label>
+						<label class="label" for="card">E-WIN central wallet</label>
 						<div class="relative">
-							<input id="card" class="input pr-20" bind:value={card} />
-							<span class="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] uppercase tracking-wider text-faint">Visa</span>
+							<input id="card" class="input pr-20" bind:value={card} placeholder="wallet ID" />
+							<span class="absolute right-3 top-1/2 -translate-y-1/2 text-[10px] uppercase tracking-wider text-faint">NGN</span>
 						</div>
-						<p class="mt-1.5 text-[10px] text-faint">Simulated checkout. No charge is made in this build.</p>
+						<p class="mt-1.5 text-[10px] text-faint">Exports quote, hold and settle ₦5,000 per e-book through the E-WIN central hub.</p>
 					</div>
 					<div class="mt-7 flex items-center justify-between">
 						<button class="btn btn-ghost" onclick={() => (step = 0)}><Icon name="arrow-left" size={14} /> Back</button>
@@ -124,7 +124,7 @@ const included = [
 					<h1 class="mt-2 font-display text-[30px] leading-tight">Ready to open the studio.</h1>
 					<p class="mt-2 text-[13px] text-muted">You can invite your team and connect providers from Settings after activation.</p>
 					<div class="mt-6 divide-y divide-line rounded-xl border border-line">
-						{#each [['Workspace', company], ['Billing email', email], ['Plan', 'Enterprise — annual'], ['Seats', '10 included'], ['Due today', `$${PLAN_PRICE.toLocaleString()}.00`], ['Renewal', new Date(Date.now() + 365 * 86400000).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })]] as [k, v]}
+						{#each [['Workspace', company], ['Billing email', email], ['Billing model', 'Pay per e-book — NGN'], ['Per e-book', `₦${BOOK_PRICE_NAIRA.toLocaleString('en-NG')} · EPUB / print PDF`], ['Wallet', 'E-WIN central wallet'], ['Drafting & editing', 'Free']] as [k, v]}
 							<div class="flex items-center justify-between px-4 py-3">
 								<span class="text-[11.5px] text-faint">{k}</span>
 								<span class="text-[12px] text-ink">{v}</span>

@@ -163,7 +163,7 @@ function launch() {
 				</div>
 				<div class="flex items-center justify-between">
 					<span class="text-[10px] text-faint">Budget cap / run</span>
-					<span class="mono text-[10px] text-muted">$120.00</span>
+					<span class="mono text-[10px] text-muted">₦120,000</span>
 				</div>
 				<div class="flex items-center justify-between">
 					<span class="text-[10px] text-faint">Human gates</span>

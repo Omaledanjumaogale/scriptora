@@ -14,7 +14,7 @@ cover-design system and production-grade export.
 **Admin:** [scriptora.ewinproject.org/admin](https://scriptora.ewinproject.org/admin) ·
 **Ecosystem:** [ewinproject.org/ecosystem](https://ewinproject.org/ecosystem)
 
-> **Plan:** Enterprise, **$5,000 / year**. Unlimited books, ten seats, every
+> **Billing:** NGN-only — **₦5,000 per completed, downloadable e-book** (EPUB 3 or print PDF), debited from the reader's E-WIN central wallet at export. Writing, drafting, editing, cover design and editable source formats are free.
 > specialist, every protocol, every export format.
 
 ---
@@ -45,7 +45,7 @@ The Vite dev server emulates the Cloudflare platform in memory (`platformProxy:
 
 The demo signs in as **Amara Venn** at **Venn & Co. Publishing** and loads five
 books, an editorial queue, agent runs, a full manuscript, a story bible, market
-research, cover directions and a billed enterprise workspace.
+research, cover directions and pay-per-book publishing settled through the E-WIN central wallet.
 
 No account, network, API key or payment is required. Demo state persists in
 `localStorage` (`scriptora.workspace.v1`). Production keeps the same deterministic
@@ -77,9 +77,9 @@ HttpOnly session cookie. The email form remains a local demo shortcut.
 | Book workspace | Overview, blueprint, outline, chapters, story bible, craft, market, cover, exports, runs |
 | Chapter editor | Markdown manuscript, split/read view, scene plan, health, approve, scan, AI draft |
 | Agent Studio | Pipeline launcher, live steps and logs, cost/token accounting, routing, human gates |
-| Specialists | Twelve agents with mandates, models, protocols and guardrails |
+| Specialists | Twelve agents with mandates, models, protocols and guardrails (operator roster now in the super-admin console) |
 | Analytics | Throughput, spend, quality, genre mix, protocol coverage |
-| Plan & billing | $5,000 annual enterprise plan, usage, invoices, seats |
+| Billing | ₦5,000-per-e-book model, live E-WIN central wallet balance, debit ledger |
 | Settings | Workspace, members, provider routing, protocol defaults, exports |
 
 ![Scriptora chapter editor](docs/scriptora-chapter.png)

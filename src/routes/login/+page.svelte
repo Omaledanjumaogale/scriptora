@@ -9,12 +9,15 @@ let email = $state('amara@venn.co');
 let name = $state('Amara Venn');
 let loading = $state(false);
 let error = $state('');
-
-const demo = $derived(page.url.searchParams.get('demo') === '1');
+let demo = $state(false);
 
 onMount(() => {
 	studio.init();
-	const queryError = page.url.searchParams.get('error');
+	// searchParams are unavailable while the page is being prerendered, so they
+	// are read here in the browser only.
+	const params = page.url.searchParams;
+	demo = params.get('demo') === '1';
+	const queryError = params.get('error');
 	if (queryError) error = decodeURIComponent(queryError);
 	if (demo) {
 		studio.login('amara@venn.co', 'Amara Venn', true);

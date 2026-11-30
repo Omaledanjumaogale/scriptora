@@ -65,16 +65,23 @@ http.route({
 			workspaceKey?: string;
 			userEmail?: string;
 			state?: unknown;
+			r2Key?: string;
+			sizeBytes?: number;
+			bookCount?: number;
+			wordCount?: number;
 			source?: 'seed' | 'live' | 'imported';
 		};
-		if (!body.workspaceKey || !body.userEmail || !body.state) {
-			return json({ error: 'workspaceKey, userEmail and state are required' }, 400);
+		if (!body.workspaceKey || !body.userEmail || (!body.state && !body.r2Key)) {
+			return json({ error: 'workspaceKey, userEmail and state or r2Key are required' }, 400);
 		}
-		if (JSON.stringify(body.state).length > 8_000_000) return json({ error: 'state too large' }, 413);
+		if (body.state && JSON.stringify(body.state).length > 8_000_000) return json({ error: 'state too large' }, 413);
 		const id = await ctx.runMutation(internal.state.upsert, {
 			workspaceKey: body.workspaceKey.slice(0, 200),
 			userEmail: body.userEmail.slice(0, 320),
-			state: body.state,
+			...(body.state ? { state: body.state } : { r2Key: String(body.r2Key ?? '').slice(0, 400) }),
+			...(typeof body.sizeBytes === 'number' ? { sizeBytes: Math.max(0, Math.min(body.sizeBytes, 8_000_000)) } : {}),
+			...(typeof body.bookCount === 'number' ? { bookCount: Math.max(0, Math.min(body.bookCount, 10_000)) } : {}),
+			...(typeof body.wordCount === 'number' ? { wordCount: Math.max(0, Math.min(body.wordCount, 100_000_000)) } : {}),
 			source: body.source ?? 'live'
 		});
 		return json({ ok: true, id, updatedAt: new Date().toISOString() });

@@ -228,24 +228,29 @@ export interface Activity {
 	bookId?: string;
 }
 
+/** A wallet debit receipt. Amount is in naira; the platform is NGN-only. */
 export interface Invoice {
 	id: string;
 	number: string;
 	date: string;
 	amount: number;
+	currency: 'NGN';
 	status: 'paid' | 'due' | 'void';
 	description: string;
+	/** E-WIN wallet quote id when the debit went through the central bridge. */
+	quoteId?: string;
 }
 
 export interface Workspace {
 	id: string;
 	name: string;
-	plan: 'enterprise';
+	plan: 'per-book';
 	seats: number;
 	seatsUsed: number;
+	/** Naira price charged per completed, downloadable e-book. */
 	price: number;
-	currency: string;
-	interval: 'year';
+	currency: 'NGN';
+	interval: 'book';
 	renewal: string;
 	status: 'active' | 'trialing' | 'past_due';
 	booksThisMonth: number;

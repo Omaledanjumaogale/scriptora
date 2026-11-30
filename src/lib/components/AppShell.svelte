@@ -2,7 +2,7 @@
 import { page } from '$app/state';
 import { goto } from '$app/navigation';
 import { studio } from '$lib/store.svelte';
-import { PLAN_PRICE } from '$lib/seed';
+import { BOOK_PRICE_NAIRA, naira } from '$lib/money';
 import Icon from './Icon.svelte';
 import Avatar from './Avatar.svelte';
 import type { Snippet } from 'svelte';
@@ -12,18 +12,20 @@ interface Props {
 }
 let { children }: Props = $props();
 
+// Operator dashboards (specialist roster, analytics) moved to the
+// super-admin console; the user app keeps the writing surfaces.
 const nav = [
 	{ href: '/app', label: 'Overview', icon: 'home', exact: true },
 	{ href: '/app/library', label: 'Library', icon: 'library' },
-	{ href: '/app/studio', label: 'Agent Studio', icon: 'studio' },
-	{ href: '/app/agents', label: 'Specialists', icon: 'agents' },
-	{ href: '/app/analytics', label: 'Analytics', icon: 'chart' }
+	{ href: '/app/studio', label: 'Agent Studio', icon: 'studio' }
 ];
 
-const secondary = [
+const secondary = $derived([
 	{ href: '/app/billing', label: 'Plan & billing', icon: 'billing' },
-	{ href: '/app/settings', label: 'Settings', icon: 'settings' }
-];
+	{ href: '/app/settings', label: 'Settings', icon: 'settings' },
+	// Server-verified in /api/auth/session — never a client-side role check.
+	...(studio.session?.isSuperAdmin ? [{ href: '/admin', label: 'Admin console', icon: 'shield', admin: true }] : [])
+]);
 
 let notificationsOpen = $state(false);
 let workspaceOpen = $state(false);
@@ -158,6 +160,7 @@ const syncTone = $derived(
 					<button class="nav-link w-full {isActive(item.href) ? 'active' : ''}" onclick={() => go(item.href)}>
 						<Icon name={item.icon} size={16} />
 						<span>{item.label}</span>
+						{#if item.admin}<span class="chip chip-gold ml-auto !px-1 !py-0 !text-[8px]">ADMIN</span>{/if}
 					</button>
 				{/each}
 			</nav>
@@ -166,8 +169,8 @@ const syncTone = $derived(
 		<!-- plan card -->
 		<div class="mx-3 mb-3 rounded-xl border border-gold/15 bg-gradient-to-b from-gold/[0.07] to-transparent p-3">
 			<div class="flex items-center justify-between">
-				<span class="text-[10px] font-semibold uppercase tracking-[0.12em] text-gold">Enterprise</span>
-				<span class="text-[10px] text-faint">${(PLAN_PRICE / 1000).toFixed(0)}k/yr</span>
+				<span class="text-[10px] font-semibold uppercase tracking-[0.12em] text-gold">Pay per book</span>
+				<span class="text-[10px] text-faint">{naira(BOOK_PRICE_NAIRA)}/e-book</span>
 			</div>
 			<p class="mt-1.5 text-[11px] leading-snug text-muted">Unlimited books · all specialists · full export suite.</p>
 			<div class="mt-2.5 flex items-center justify-between text-[10px] text-faint">

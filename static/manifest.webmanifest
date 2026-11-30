@@ -1,0 +1,47 @@
+{
+	"name": "Scriptora — AI Publishing Studio",
+	"short_name": "Scriptora",
+	"description": "The AI publishing studio of the E-WIN Project Ecosystem. Draft, refine and export complete manuscripts with an agentic editorial pipeline.",
+	"id": "/app",
+	"start_url": "/app",
+	"scope": "/",
+	"display": "standalone",
+	"orientation": "any",
+	"background_color": "#080a0e",
+	"theme_color": "#080a0e",
+	"lang": "en",
+	"dir": "ltr",
+	"categories": ["books", "productivity", "education"],
+	"icons": [
+		{
+			"src": "/icons/icon-192.png",
+			"sizes": "192x192",
+			"type": "image/png",
+			"purpose": "any"
+		},
+		{
+			"src": "/icons/icon-512.png",
+			"sizes": "512x512",
+			"type": "image/png",
+			"purpose": "any"
+		},
+		{
+			"src": "/icons/icon-maskable-512.png",
+			"sizes": "512x512",
+			"type": "image/png",
+			"purpose": "maskable"
+		}
+	],
+	"shortcuts": [
+		{
+			"name": "Open the studio",
+			"url": "/app",
+			"icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+		},
+		{
+			"name": "Book library",
+			"url": "/app/library",
+			"icons": [{ "src": "/icons/icon-192.png", "sizes": "192x192" }]
+		}
+	]
+}

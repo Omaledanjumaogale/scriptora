@@ -193,7 +193,7 @@ function run(kind: string) {
 							<Icon name={r.status === 'complete' ? 'check-circle' : r.status === 'paused' ? 'pause' : 'loader'} size={13} class={r.status === 'complete' ? 'text-teal' : r.status === 'paused' ? 'text-warning' : 'animate-spin text-gold'} />
 							<div class="min-w-0 flex-1">
 								<p class="truncate text-[10.5px] text-ink">{r.pipeline}</p>
-								<p class="text-[9px] text-faint">{new Date(r.startedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} · ${r.cost.toFixed(2)}</p>
+								<p class="text-[9px] text-faint">{new Date(r.startedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} · ₦{r.cost.toFixed(2)}</p>
 							</div>
 						</div>
 					{/each}

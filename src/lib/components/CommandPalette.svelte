@@ -9,9 +9,9 @@ let q = $state('');
 const actions = [
 	{ label: 'New book', hint: 'Create', icon: 'plus', href: '/app/library?new=1' },
 	{ label: 'Open Agent Studio', hint: 'Run a pipeline', icon: 'studio', href: '/app/studio' },
-	{ label: 'Specialist roster', hint: 'Agents', icon: 'agents', href: '/app/agents' },
+	{ label: 'Admin console', hint: 'Agents, analytics, workspaces', icon: 'shield', href: '/admin' },
 	{ label: 'Market intelligence', hint: 'Research', icon: 'target', href: '/app/library' },
-	{ label: 'Plan & billing', hint: '$5,000 Enterprise', icon: 'billing', href: '/app/billing' },
+	{ label: 'Billing', hint: '₦5,000 per e-book · E-WIN wallet', icon: 'billing', href: '/app/billing' },
 	{ label: 'Workspace settings', hint: 'Providers, team', icon: 'settings', href: '/app/settings' }
 ];
 

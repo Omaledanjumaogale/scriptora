@@ -696,12 +696,12 @@ export function generateChapterProse(book: Book, chapter: Chapter): string {
 /* ------------------------------------------------------------------ */
 
 const COMPS = [
-	{ title: 'The Memory Police', author: 'Yoko Ogawa', price: 16.0, rating: 4.3, reviews: 4820, rank: 1240, angle: 'Literary dystopia with an intimate, bureaucratic texture.' },
-	{ title: 'The Friend', author: 'Sigrid Nunez', price: 15.0, rating: 4.2, reviews: 6310, rank: 2100, angle: 'Grief, animals, and the ethics of companionship.' },
-	{ title: 'The Passenger', author: 'Cormac McCarthy', price: 18.0, rating: 4.1, reviews: 3890, rank: 980, angle: 'Male interiority and institutional secrecy.' },
-	{ title: 'Small Things Like These', author: 'Claire Keegan', price: 14.0, rating: 4.5, reviews: 9120, rank: 420, angle: 'Short, morally exact, commercially durable.' },
-	{ title: 'Trust', author: 'Hernan Diaz', price: 17.0, rating: 4.0, reviews: 5410, rank: 1560, angle: 'Competing documents and the construction of truth.' },
-	{ title: 'The Bee Sting', author: 'Paul Murray', price: 19.0, rating: 4.4, reviews: 7280, rank: 640, angle: 'Family systems under economic pressure.' }
+	{ title: 'The Memory Police', author: 'Yoko Ogawa', price: 4800, rating: 4.3, reviews: 4820, rank: 1240, angle: 'Literary dystopia with an intimate, bureaucratic texture.' },
+	{ title: 'The Friend', author: 'Sigrid Nunez', price: 4200, rating: 4.2, reviews: 6310, rank: 2100, angle: 'Grief, animals, and the ethics of companionship.' },
+	{ title: 'The Passenger', author: 'Cormac McCarthy', price: 5400, rating: 4.1, reviews: 3890, rank: 980, angle: 'Male interiority and institutional secrecy.' },
+	{ title: 'Small Things Like These', author: 'Claire Keegan', price: 3800, rating: 4.5, reviews: 9120, rank: 420, angle: 'Short, morally exact, commercially durable.' },
+	{ title: 'Trust', author: 'Hernan Diaz', price: 5100, rating: 4.0, reviews: 5410, rank: 1560, angle: 'Competing documents and the construction of truth.' },
+	{ title: 'The Bee Sting', author: 'Paul Murray', price: 5600, rating: 4.4, reviews: 7280, rank: 640, angle: 'Family systems under economic pressure.' }
 ];
 
 const KEYWORD_BANK = [
@@ -737,7 +737,7 @@ export function generateResearch(book: Book): MarketResearch {
 	});
 	const comps = pickMany(rng, COMPS, 5).map((c) => ({
 		...c,
-		price: Number((c.price + (rng() - 0.5) * 2).toFixed(2)),
+		price: Math.round(c.price + (rng() - 0.5) * 600),
 		rating: Number((c.rating + (rng() - 0.5) * 0.2).toFixed(1))
 	}));
 	const demandScore = int(rng, 68, 92);
@@ -746,20 +746,20 @@ export function generateResearch(book: Book): MarketResearch {
 	return {
 		demandScore,
 		competitionScore,
-		priceMin: 9.99,
-		priceMax: 18.99,
-		suggestedPrice: 14.99,
+		priceMin: 2500,
+		priceMax: 6500,
+		suggestedPrice: 4500,
 		keywords,
 		comps,
 		audienceInsight:
 			'The strongest buying signal is not genre label but emotional promise: readers want a book they can finish in two sittings and argue about at book club. The cover and subtitle should signal moral tension rather than puzzle-solving.',
 		positioning: `Position ${book.title} between upmarket book-club fiction and literary suspense. Lead with voice, not plot; the discovery is the engine, not the pitch.`,
 		costEstimate: [
-			{ label: 'Drafting (12 chapters)', value: 18.4 },
-			{ label: 'Editorial passes', value: 7.2 },
-			{ label: 'Continuity + fact checks', value: 2.9 },
-			{ label: 'Cover concepts', value: 1.8 },
-			{ label: 'Export + QA', value: 0.6 }
+			{ label: 'Drafting (12 chapters)', value: 28500 },
+			{ label: 'Editorial passes', value: 11200 },
+			{ label: 'Continuity + fact checks', value: 4500 },
+			{ label: 'Cover concepts', value: 2800 },
+			{ label: 'Export + QA', value: 900 }
 		],
 		channels: [
 			{ name: 'Amazon KDP', fit: 94, note: 'Primary ebook + paperback; category placement matters more than ad spend at launch.' },

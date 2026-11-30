@@ -2,23 +2,59 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { readUser } from '$lib/server/session';
 import { getLiveState, saveLiveState } from '$lib/server/convex';
+import { deleteObject, getObject, putObject } from '$lib/server/r2';
 import type { AppState } from '$lib/types';
 
+const MAX_STATE_BYTES = 8 * 1024 * 1024;
+
+function stateKey(workspaceKey: string): string {
+	return `${workspaceKey}/state.json`;
+}
+
+function countWords(state: AppState): number {
+	return (state.books ?? []).reduce((sum, book) => {
+		const chapters = book.chapters ?? [];
+		return sum + chapters.reduce((inner, chapter) => inner + Number(chapter.wordCount ?? 0), 0);
+	}, 0);
+}
+
+function counts(state: AppState): { bookCount: number; wordCount: number } {
+	const bookCount = (state.books ?? []).length;
+	return { bookCount, wordCount: countWords(state) };
+}
+
+/**
+ * Bulk payload handling: the serialized AppState lives in R2 when the bucket
+ * is configured (free internet egress, no Convex file serving); Convex keeps
+ * only a small pointer document with aggregate counts. When R2 is not
+ * configured the legacy inline-Convex path is used so the studio still syncs.
+ */
 export const GET: RequestHandler = async (event) => {
 	const user = await readUser(event);
 	if (!user) return json({ mode: 'mock', state: null, authenticated: false });
 	try {
-		const live = await getLiveState(event, user.workspaceKey);
-		if (!live.found || !live.state) {
+		const doc = await getLiveState(event, user.workspaceKey);
+		if (!doc.found) {
+			return json({ mode: 'empty', state: null, workspaceKey: user.workspaceKey, authenticated: true });
+		}
+		let state: AppState | undefined = doc.state;
+		let storage: 'r2' | 'inline' = 'inline';
+		if (!state && doc.r2Key) {
+			const object = await getObject(event, doc.r2Key);
+			const text = await new Response(object.body).text();
+			state = JSON.parse(text) as AppState;
+			storage = 'r2';
+		}
+		if (!state) {
 			return json({ mode: 'empty', state: null, workspaceKey: user.workspaceKey, authenticated: true });
 		}
 		return json({
 			mode: 'live',
-			state: live.state,
+			state,
 			workspaceKey: user.workspaceKey,
-			updatedAt: live.updatedAt,
-			source: live.source,
-			authenticated: true
+			updatedAt: doc.updatedAt,
+			source: doc.source,
+			storage
 		});
 	} catch (error) {
 		return json(
@@ -45,18 +81,40 @@ export const POST: RequestHandler = async (event) => {
 		return json({ error: 'invalid json' }, { status: 400 });
 	}
 	if (!body.state || typeof body.state !== 'object') return json({ error: 'state required' }, { status: 400 });
+	const state: AppState = { ...body.state, updatedAt: new Date().toISOString() };
+	const { bookCount, wordCount } = counts(state);
 	try {
+		const payload = JSON.stringify(state);
+		const bytes = new TextEncoder().encode(payload);
+		if (bytes.byteLength > MAX_STATE_BYTES) return json({ error: 'state too large' }, { status: 413 });
+		const key = stateKey(user.workspaceKey);
+		await putObject(event, key, bytes, 'application/json');
 		const result = await saveLiveState(event, {
 			workspaceKey: user.workspaceKey,
 			userEmail: user.email,
-			state: { ...body.state, updatedAt: new Date().toISOString() } as AppState,
+			r2Key: key,
+			sizeBytes: bytes.byteLength,
+			bookCount,
+			wordCount,
 			source: body.source ?? 'live'
 		});
-		return json({ ...result });
-	} catch (error) {
-		return json(
-			{ error: error instanceof Error ? error.message : 'Live save failed', fallback: true },
-			{ status: 200 }
-		);
+		return json({ ...result, storage: 'r2' });
+	} catch (r2Error) {
+		// R2 unavailable — fall back to the legacy inline-Convex document so the
+		// studio never loses a save.
+		try {
+			const result = await saveLiveState(event, {
+				workspaceKey: user.workspaceKey,
+				userEmail: user.email,
+				state,
+				source: body.source ?? 'live'
+			});
+			return json({ ...result, storage: 'inline', warning: r2Error instanceof Error ? r2Error.message : 'r2 unavailable' });
+		} catch (error) {
+			return json(
+				{ error: error instanceof Error ? error.message : 'Live save failed', fallback: true },
+				{ status: 200 }
+			);
+		}
 	}
 };

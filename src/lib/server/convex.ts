@@ -41,16 +41,33 @@ async function request<T>(event: RequestEvent, path: string, options: ConvexOpti
 	return data as T;
 }
 
+export type StateDoc = {
+	found: boolean;
+	state?: AppState;
+	r2Key?: string;
+	sizeBytes?: number;
+	bookCount?: number;
+	wordCount?: number;
+	updatedAt?: string;
+	source?: string;
+};
+
 export async function getLiveState(event: RequestEvent, workspaceKey: string) {
-	return await request<{ found: boolean; state?: AppState; updatedAt?: string; source?: string }>(
-		event,
-		`/state?key=${encodeURIComponent(workspaceKey)}`
-	);
+	return await request<StateDoc>(event, `/state?key=${encodeURIComponent(workspaceKey)}`);
 }
 
 export async function saveLiveState(
 	event: RequestEvent,
-	input: { workspaceKey: string; userEmail: string; state: AppState; source?: 'seed' | 'live' | 'imported' }
+	input: {
+		workspaceKey: string;
+		userEmail: string;
+		state?: AppState;
+		r2Key?: string;
+		sizeBytes?: number;
+		bookCount?: number;
+		wordCount?: number;
+		source?: 'seed' | 'live' | 'imported';
+	}
 ) {
 	return await request<{ ok: boolean; id: string; updatedAt: string }>(event, '/state', {
 		method: 'POST',

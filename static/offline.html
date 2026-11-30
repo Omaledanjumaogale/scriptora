@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+	<head>
+		<meta charset="utf-8" />
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+		<title>Offline — Scriptora</title>
+		<style>
+			:root { color-scheme: dark; }
+			html, body { margin: 0; min-height: 100%; }
+			body {
+				display: flex;
+				flex-direction: column;
+				align-items: center;
+				justify-content: center;
+				background: #080a0e;
+				color: #f2ede2;
+				font-family: ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+				text-align: center;
+				padding: 24px;
+			}
+			.glyph {
+				width: 56px; height: 56px; border-radius: 14px;
+				display: grid; place-items: center;
+				background: linear-gradient(135deg, #e0b872, #b48a3e);
+				color: #201607; font-weight: 700; font-size: 26px;
+			}
+			h1 { font-size: 26px; margin: 22px 0 8px; }
+			p { color: #9aa3ad; font-size: 13.5px; line-height: 1.7; max-width: 420px; margin: 0 0 24px; }
+			a {
+				display: inline-block; padding: 10px 20px; border-radius: 10px;
+				background: #e0b872; color: #201607; font-weight: 600; font-size: 14px;
+				text-decoration: none;
+			}
+			.hint { margin-top: 18px; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: #5b636d; }
+		</style>
+	</head>
+	<body>
+		<div class="glyph">S</div>
+		<h1>You're offline</h1>
+		<p>
+			Scriptora can't reach the network right now. Pages you have already visited and the
+			studio shell are cached on this device — your manuscripts are saved locally and will
+			sync to the live backend when you reconnect.
+		</p>
+		<a href="/app">Retry the studio</a>
+		<div class="hint">E-WIN Project Ecosystem · Scriptora</div>
+	</body>
+</html>

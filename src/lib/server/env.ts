@@ -39,6 +39,7 @@ export function integrationPresence(env: RuntimeEnv) {
 		github: Boolean(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET),
 		r2: Boolean(env.R2_ACCESS_KEY_ID && env.R2_SECRET_ACCESS_KEY),
 		ewin: Boolean(env.EWIN_HUB_URL || publicValue('PUBLIC_EWIN_HUB_URL')),
+		wallet: Boolean(env.EWIN_WALLET_URL && env.EWIN_WALLET_SERVICE_KEY),
 		workersAi: Boolean(env.CLOUDFLARE_API_TOKEN)
 	};
 }

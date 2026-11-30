@@ -9,6 +9,12 @@ let { children }: { children: Snippet } = $props();
 
 onMount(() => {
 	studio.init();
+	// PWA: register the offline shell in production builds only.
+	if (!import.meta.env.DEV && 'serviceWorker' in navigator) {
+		navigator.serviceWorker.register('/sw.js').catch(() => {
+			// Offline support is progressive — never block the app on it.
+		});
+	}
 });
 </script>
 

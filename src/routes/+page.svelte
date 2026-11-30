@@ -39,7 +39,7 @@ const pillars = [
 const faqs = [
 	{ q: 'Is this a toy that writes one generic chapter?', a: 'No. Scriptora is a production line: a locked story bible, scene-level architecture, a drafting pipeline with a persistent voice anchor, and editorial passes that run as separate, inspectable stages. The demo workspace ships with a real 48,000-word manuscript in progress, a complete nonfiction draft, a series bible and a published backlist title.' },
 	{ q: 'Can I use my own model provider?', a: 'Yes. Bring OpenAI, Anthropic, Google, OpenRouter, Bedrock or a self-hosted endpoint. The Studio Engine is included for local drafting, and every agent can be routed to a different model with a fallback chain and a per-run budget cap.' },
-	{ q: 'What does the $5,000 subscription include?', a: 'One enterprise workspace, up to 10 seats, unlimited books, all specialist agents, all craft protocols, market intelligence, cover design, the full export suite, provider routing, cost analytics and audit history. It is an annual plan, billed once per year.' },
+	{ q: 'What does an e-book cost?', a: '₦5,000 per completed, downloadable e-book — a validated EPUB 3 or print-ready PDF — debited from your E-WIN central wallet at the moment of export. Everything before that is free: creating books, drafting with all twelve specialists, editing, cover design and the editable source formats (Markdown, HTML, text, JSON). All money on the platform is in Nigeria Naira.' },
 	{ q: 'Do I own the copyright?', a: 'You own the manuscript, the cover, the exports and the underlying project data. Scriptora claims no rights over your work and does not train on your manuscripts. Human authorship and disclosure obligations remain yours to manage in your market.' },
 	{ q: 'How does the continuity engine actually work?', a: 'Every project maintains a story bible with locked canon, a narrative graph of entities and events, and a set of invariants. Before a chapter is accepted, the auditor resolves references against that graph and raises findings by severity. High-severity findings require a human decision.' },
 	{ q: 'Can my team work together?', a: 'Owners, editors, authors and viewers have distinct permissions. Editorial comments, approvals and version history are attributed. The audit log records who changed what and which agent produced it.' }
@@ -269,7 +269,7 @@ function enterDemo() {
 				{#each [
 					{ k: 'Voice integrity', v: '94%', note: 'AI-ism sweep, chapter 9 — Cartographer' },
 					{ k: 'Continuity findings', v: '3', note: '1 high severity, resolved by human decision' },
-					{ k: 'Production cost', v: '$31.18', note: 'Full book, all agents, all passes' }
+					{ k: 'Cost per finished e-book', v: '₦5,000', note: 'Debited from your E-WIN central wallet at export' }
 				] as stat}
 					<div class="card p-5">
 						<p class="text-[10px] uppercase tracking-[0.14em] text-faint">{stat.k}</p>
@@ -287,35 +287,35 @@ function enterDemo() {
 		<div class="pointer-events-none absolute left-1/2 top-1/2 h-[500px] w-[700px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-gold/[0.05] blur-[120px]"></div>
 		<div class="relative mx-auto max-w-[1000px] px-5">
 			<div class="text-center">
-				<p class="eyebrow">One plan. Every feature.</p>
-				<h2 class="mt-3 font-display text-[34px] leading-tight sm:text-[44px]">The whole studio, for $5,000 a year.</h2>
+				<p class="eyebrow">Pay per finished book.</p>
+				<h2 class="mt-3 font-display text-[34px] leading-tight sm:text-[44px]">₦5,000 per e-book. Nothing until it's done.</h2>
 				<p class="mx-auto mt-4 max-w-[560px] text-[13.5px] leading-relaxed text-muted">
-					No feature tiers. No per-book fees. No credit packs. One enterprise subscription covers the team, the pipeline and every export format.
+					No subscriptions. No seats fees. No credit packs. Every completed, downloadable e-book costs ₦5,000, debited from your E-WIN central wallet at export. Drafting, editing and design are free — you pay only when a book ships.
 				</p>
 			</div>
 			<div class="mt-10 overflow-hidden rounded-2xl border border-gold/20 bg-gradient-to-b from-gold/[0.07] to-panel shadow-[0_30px_100px_-30px_rgba(224,184,114,.25)]">
 				<div class="grid lg:grid-cols-[1fr_320px]">
 					<div class="p-7 sm:p-9">
 						<div class="flex items-center gap-2">
-							<span class="chip chip-gold">Enterprise</span>
-							<span class="text-[11px] text-faint">Annual subscription</span>
+							<span class="chip chip-gold">Pay per e-book</span>
+							<span class="text-[11px] text-faint">NGN · Nigeria Naira only</span>
 						</div>
 						<div class="mt-4 flex items-baseline gap-2">
-							<span class="font-display text-[52px] leading-none text-ink">$5,000</span>
-							<span class="text-[13px] text-muted">/ year</span>
+							<span class="font-display text-[52px] leading-none text-ink">₦5,000</span>
+							<span class="text-[13px] text-muted">/ completed e-book</span>
 						</div>
-						<p class="mt-2 text-[12px] text-faint">One workspace · up to 10 seats · unlimited books</p>
+						<p class="mt-2 text-[12px] text-faint">Validated EPUB 3 or print-ready PDF · debited from your E-WIN central wallet</p>
 						<div class="mt-7 grid gap-x-8 gap-y-2.5 sm:grid-cols-2">
-							{#each ['Unlimited books & manuscripts', 'All 12 specialist agents', 'All 8 craft protocols', 'Market & keyword intelligence', 'Cover design system', 'EPUB, PDF, DOCX, MD, HTML, JSON', 'Bring your own model providers', 'Cost caps & audit history', 'Approval gates & versioning', 'Priority production support'] as f}
+							{#each ['Unlimited drafts, edits & covers — free', 'All 12 specialist agents, free', 'All 8 craft protocols, free', 'Market & keyword intelligence, free', '₦5,000 charged only at export', 'EPUB 3 & print PDF — the e-book', 'MD, HTML, TXT, JSON source — free', 'Wallet receipt on every debit', 'Refunded automatically on failed builds', 'Ecosystem-wide wallet, one balance'] as f}
 								<span class="flex items-start gap-2 text-[12px] text-muted"><Icon name="check" size={13} class="mt-0.5 shrink-0 text-teal" /> {f}</span>
 							{/each}
 						</div>
 					</div>
 					<div class="flex flex-col justify-center border-t border-gold/15 bg-canvas/40 p-7 lg:border-l lg:border-t-0">
-						<p class="text-[12px] leading-relaxed text-muted">Start in the full demo workspace with a complete manuscript, a series bible and a published title. Activate the plan when you are ready to produce.</p>
+						<p class="text-[12px] leading-relaxed text-muted">Start in the full demo workspace with a complete manuscript, a series bible and a published title. Connect your E-WIN central wallet when you are ready to publish.</p>
 						<a href="/login?demo=1" class="btn btn-primary btn-lg mt-5 w-full">Open the demo</a>
-						<a href="/login" class="btn btn-secondary mt-2 w-full">Activate enterprise</a>
-						<p class="mt-4 text-center text-[10px] leading-relaxed text-faint">Billing is simulated in this build. No card is charged.</p>
+						<a href="/login" class="btn btn-secondary mt-2 w-full">Sign in & connect wallet</a>
+						<p class="mt-4 text-center text-[10px] leading-relaxed text-faint">All amounts in Nigeria Naira (NGN). Wallet debits settle through the E-WIN central hub.</p>
 					</div>
 				</div>
 			</div>

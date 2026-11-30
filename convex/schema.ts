@@ -151,10 +151,16 @@ export default defineSchema({
 	 * client-side; this table holds the authoritative workspace snapshot once a
 	 * signed-in member or the super admin saves it.
 	 */
+	// Thin control-plane record. The serialized AppState bulk payload lives in
+	// R2 at `r2Key`; `state` is only populated for legacy inline documents.
 	studioStates: defineTable({
 		workspaceKey: v.string(),
 		userEmail: v.string(),
-		state: v.any(),
+		state: v.optional(v.any()),
+		r2Key: v.optional(v.string()),
+		sizeBytes: v.optional(v.number()),
+		bookCount: v.optional(v.number()),
+		wordCount: v.optional(v.number()),
 		schemaVersion: v.number(),
 		source: v.union(v.literal('seed'), v.literal('live'), v.literal('imported')),
 		createdAt: v.string(),
