@@ -55,7 +55,7 @@ function launch() {
 	<button class="btn btn-secondary" onclick={() => goto('/app/agents')}><Icon name="agents" size={14} /> Specialist roster</button>
 </PageHeader>
 
-<div class="grid gap-5 xl:grid-cols-[1.35fr_.8fr]">
+<div class="grid min-w-0 gap-5 xl:grid-cols-[1.35fr_.8fr]">
 	<div class="space-y-5">
 		<!-- intake -->
 		<div class="card relative overflow-hidden p-5 sm:p-6">

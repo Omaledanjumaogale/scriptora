@@ -80,7 +80,7 @@ const syncTone = $derived(
 	{/if}
 
 	<aside
-		class="fixed inset-y-0 left-0 z-40 flex w-[254px] flex-col border-r border-line bg-canvas-2/95 backdrop-blur-xl transition-transform duration-300 lg:translate-x-0"
+		class="fixed inset-y-0 left-0 z-40 flex w-[254px] flex-col border-r border-line bg-canvas-2/95 backdrop-blur-xl transition-transform duration-300 [padding-left:env(safe-area-inset-left)] lg:translate-x-0"
 		class:-translate-x-full={!studio.sidebarOpen}
 	>
 		<div class="flex h-[64px] items-center gap-2.5 px-5">
@@ -199,7 +199,15 @@ const syncTone = $derived(
 
 	<!-- main -->
 	<div class="lg:pl-[254px]">
-		<header class="sticky top-0 z-20 flex h-[64px] items-center gap-3 border-b border-line bg-canvas/85 px-4 backdrop-blur-xl sm:px-6">
+		{#if studio.updateReady}
+			<div class="sticky top-0 z-30 flex flex-wrap items-center gap-2 border-b border-gold/25 bg-gold/[0.08] px-4 py-2 sm:px-6">
+				<Icon name="download" size={14} class="text-gold" />
+				<span class="text-[11px] text-muted">A new version of Scriptora is ready.</span>
+				<button class="btn btn-primary btn-sm ml-auto" onclick={() => studio.applyUpdate()}>Reload now</button>
+				<button class="btn btn-ghost btn-sm" onclick={() => (studio.updateReady = false)} aria-label="Dismiss update prompt">Later</button>
+			</div>
+		{/if}
+		<header class="sticky top-0 z-20 flex h-[64px] items-center gap-3 border-b border-line bg-canvas/85 px-4 backdrop-blur-xl [padding-top:env(safe-area-inset-top)] sm:px-6">
 			<button class="btn btn-ghost p-2 lg:hidden" onclick={() => (studio.sidebarOpen = true)} aria-label="Open navigation">
 				<Icon name="menu" size={18} />
 			</button>

@@ -48,9 +48,13 @@ class StudioStore {
 	syncError = $state('');
 	session = $state<LiveSession | null>(null);
 	authResolved = $state(false);
+	offlineDevice = $state(false);
+	/** A newer service worker is installed and waiting; the user can reload. */
+	updateReady = $state(false);
 
 	private syncTimer: ReturnType<typeof setTimeout> | null = null;
 	private suppressSync = false;
+	private connectivityBound = false;
 
 	init() {
 		if (!browser || this.ready) return;
@@ -62,12 +66,30 @@ class StudioStore {
 		}
 		this.ready = true;
 		document.documentElement.classList.add('dark');
+		this.bindConnectivity();
 		void this.bootstrapLive();
+	}
+
+	/** Connectivity: when the device comes back online, flush queued saves. */
+	private bindConnectivity() {
+		if (!browser || this.connectivityBound) return;
+		this.connectivityBound = true;
+		window.addEventListener('online', () => {
+			this.offlineDevice = false;
+			if (this.session) {
+				this.syncStatus = 'connecting';
+				void this.pullRemote();
+			}
+		});
+		window.addEventListener('offline', () => {
+			this.offlineDevice = true;
+		});
 	}
 
 	private async bootstrapLive() {
 		if (!browser) return;
 		this.syncStatus = 'connecting';
+		this.loadLocalAccount();
 		try {
 			const res = await fetch('/api/auth/session', { credentials: 'same-origin' });
 			if (!res.ok) throw new Error('Session endpoint unavailable');
@@ -196,18 +218,46 @@ class StudioStore {
 		}, 1100);
 	}
 
+	/**
+	 * Account-scoped offline cache. Each signed-in workspace gets its own
+	 * storage key so one account's cached data is never rendered for another
+	 * account on a shared device (PWA security rule); the bare key holds only
+	 * the demo workspace for signed-out browsing.
+	 */
+	private accountKey(): string {
+		return this.session?.workspaceKey ? `${KEY}::${this.session.workspaceKey}` : KEY;
+	}
+
 	private saveLocal() {
 		if (!browser) return;
 		try {
-			localStorage.setItem(KEY, JSON.stringify(this.state));
+			localStorage.setItem(this.accountKey(), JSON.stringify(this.state));
 		} catch {
 			/* storage full or blocked */
+		}
+	}
+
+	private loadLocalAccount() {
+		if (!browser) return;
+		try {
+			const raw = localStorage.getItem(this.accountKey());
+			if (raw) this.state = JSON.parse(raw) as AppState;
+		} catch {
+			/* fall back to whatever is already loaded */
 		}
 	}
 
 	persist() {
 		this.saveLocal();
 		this.queueRemoteSync();
+	}
+
+	/** Activate the waiting service worker and reload into the new version. */
+	applyUpdate() {
+		if (!browser) return;
+		this.updateReady = false;
+		navigator.serviceWorker?.controller?.postMessage({ type: 'SKIP_WAITING' });
+		navigator.serviceWorker.addEventListener('controllerchange', () => location.reload(), { once: true });
 	}
 
 	get user() {
@@ -283,9 +333,18 @@ class StudioStore {
 	logout() {
 		if (browser) {
 			void fetch('/api/auth/logout', { method: 'POST', credentials: 'same-origin' }).catch(() => undefined);
+			// PWA security rule: clear this account's offline cache on logout so
+			// another account on a shared device can never see it.
+			try {
+				localStorage.removeItem(this.accountKey());
+				navigator.serviceWorker?.controller?.postMessage({ type: 'CLEAR_ACCOUNT_CACHES' });
+			} catch {
+				/* best effort */
+			}
 		}
 		this.session = null;
 		this.syncStatus = 'mock';
+		this.offlineDevice = false;
 		this.state.user = null;
 		this.state.syncKey = undefined;
 		this.state.source = 'mock';

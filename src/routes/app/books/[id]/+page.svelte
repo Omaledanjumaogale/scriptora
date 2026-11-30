@@ -44,7 +44,7 @@ function run(kind: string) {
 
 {#if book}
 
-	<div class="grid gap-5 xl:grid-cols-[1.5fr_.9fr]">
+	<div class="grid min-w-0 gap-5 xl:grid-cols-[1.5fr_.9fr]">
 		<div class="space-y-5">
 			<!-- next action -->
 			{#if nextAction}

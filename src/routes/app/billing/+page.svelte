@@ -38,8 +38,8 @@ function openHub() {
 	<button class="btn btn-secondary" onclick={openHub}><Icon name="external" size={14} /> E-WIN hub wallet</button>
 </PageHeader>
 
-<div class="grid gap-5 xl:grid-cols-[1.35fr_.8fr]">
-	<div class="space-y-5">
+<div class="grid min-w-0 gap-5 xl:grid-cols-[1.35fr_.8fr]">
+	<div class="min-w-0 space-y-5">
 		<!-- pricing model -->
 		<div class="card overflow-hidden border-gold/20">
 			<div class="bg-gradient-to-br from-gold/[0.08] via-transparent to-transparent p-5 sm:p-6">
@@ -107,7 +107,7 @@ function openHub() {
 		</div>
 
 		<!-- debit ledger -->
-		<div class="card overflow-hidden">
+		<div class="card min-w-0 overflow-hidden">
 			<div class="border-b border-line px-5 py-3.5">
 				<h2 class="font-display text-[18px] text-ink">Debit ledger</h2>
 			</div>
@@ -131,7 +131,7 @@ function openHub() {
 	</div>
 
 	<!-- rail -->
-	<div class="space-y-4">
+	<div class="min-w-0 space-y-4">
 		<div class="card p-5">
 			<h3 class="text-[12px] font-semibold text-ink">E-WIN central wallet</h3>
 			<div class="mt-3 space-y-2 text-[10.5px]">

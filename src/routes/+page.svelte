@@ -60,7 +60,7 @@ function enterDemo() {
 
 <div class="min-h-screen overflow-hidden bg-canvas text-ink">
 	<!-- nav -->
-	<header class="fixed inset-x-0 top-0 z-40 border-b border-white/[0.06] bg-canvas/75 backdrop-blur-xl">
+	<header class="fixed inset-x-0 top-0 z-40 border-b border-white/[0.06] bg-canvas/75 backdrop-blur-xl [padding-top:env(safe-area-inset-top)]">
 		<div class="mx-auto flex h-16 max-w-[1240px] items-center gap-4 px-5">
 			<a href="/" class="flex items-center gap-2.5">
 				<span class="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-gold to-gold-deep text-[#201607]">

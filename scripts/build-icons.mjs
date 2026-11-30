@@ -14,8 +14,11 @@ const maskableSvg = Buffer.from(
 );
 
 const targets = [
+	['static/icons/icon-96.png', 96, source],
 	['static/icons/icon-192.png', 192, source],
+	['static/icons/icon-384.png', 384, source],
 	['static/icons/icon-512.png', 512, source],
+	['static/icons/icon-maskable-192.png', 192, maskableSvg],
 	['static/icons/icon-maskable-512.png', 512, maskableSvg],
 	['static/icons/apple-touch-icon.png', 180, source]
 ];

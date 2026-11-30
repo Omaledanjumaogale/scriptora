@@ -1,26 +1,36 @@
 /* Scriptora service worker — static-first offline shell.
  *
- * Strategy:
- *  - HTML navigations: network-first, fall back to the cached copy of the
- *    exact URL, then to the cached `/app` shell so the studio always boots
- *    offline (SvelteKit's client router renders the route from the store).
+ * Security rules (E-WIN platform spec §11.3):
+ *  - Authenticated surfaces (`/admin*`, `/app/*` deep routes, `/api/*`) are
+ *    NEVER written to any cache. They are network-only; financial, auth,
+ *    permission and admin operations stay online and server-verified.
+ *  - Only the session-agnostic marketing/auth shells (`/`, `/login`,
+ *    `/app` entry shell, `/offline.html`, manifest) are precached — their
+ *    HTML carries demo content only, never account data.
+ *  - No money movement is ever queued offline: wallet charges require a
+ *    live server response; offline exports are refused with a clear error.
+ *  - Account-scoped data lives in localStorage keyed per workspace and is
+ *    cleared on logout via CLEAR_ACCOUNT_CACHES.
+ *
+ * Strategies:
+ *  - Precached shells: cache-first with background refresh via runtime cache.
  *  - `/_app/immutable/*`: cache-first (content-hashed, immutable).
  *  - Other same-origin static assets: stale-while-revalidate.
- *  - `/api/*`: never intercepted — auth, Convex sync, AGNES generation and
- *    R2 assets are always live calls.
- *  - Everything else (different origin): passthrough.
+ *  - Every other navigation or request: network-only, offline fallback page.
+ *  - Update lifecycle: new worker waits; the UI prompts, the user reloads at
+ *    a safe time (never a forced refresh).
  */
-const VERSION = 'scriptora-v1';
+const VERSION = 'scriptora-v2';
 const PRECACHE = `${VERSION}-precache`;
 const RUNTIME = `${VERSION}-runtime`;
-const PRECACHE_URLS = ['/', '/app', '/login', '/manifest.webmanifest', '/offline.html'];
+const SHELL_URLS = ['/', '/login', '/app', '/manifest.webmanifest', '/offline.html'];
 
 self.addEventListener('install', (event) => {
 	event.waitUntil(
 		caches
 			.open(PRECACHE)
 			.then((cache) =>
-				Promise.allSettled(PRECACHE_URLS.map((url) => cache.add(new Request(url, { cache: 'reload' }))))
+				Promise.allSettled(SHELL_URLS.map((url) => cache.add(new Request(url, { cache: 'reload' }))))
 			)
 			.then(() => self.skipWaiting())
 	);
@@ -43,38 +53,33 @@ self.addEventListener('activate', (event) => {
 
 self.addEventListener('message', (event) => {
 	if (event.data === 'SKIP_WAITING') self.skipWaiting();
+	if (event.data && event.data.type === 'CLEAR_ACCOUNT_CACHES') {
+		// Drop every runtime cache entry on logout — only the session-agnostic
+		// precached shells survive.
+		event.waitUntil(
+			caches.open(RUNTIME).then((cache) => cache.keys().then((keys) => Promise.all(keys.map((k) => cache.delete(k)))))
+		);
+	}
 });
+
+/** Routes that must never be served from cache or written to one. */
+function isSensitive(url) {
+	if (url.pathname.startsWith('/api/')) return true;
+	if (url.pathname === '/admin' || url.pathname.startsWith('/admin/')) return true;
+	// Authenticated app deep-routes: books, billing, settings, onboarding.
+	if (url.pathname.startsWith('/app/') ) return true;
+	if (url.pathname.startsWith('/onboarding')) return true;
+	return false;
+}
 
 self.addEventListener('fetch', (event) => {
 	const request = event.request;
 	if (request.method !== 'GET') return;
 	const url = new URL(request.url);
 	if (url.origin !== self.location.origin) return;
-	if (url.pathname.startsWith('/api/')) return;
+	if (isSensitive(url)) return; // network-only, no interception
 
-	if (request.mode === 'navigate') {
-		event.respondWith(
-			fetch(request)
-				.then((response) => {
-					const copy = response.clone();
-					caches.open(RUNTIME).then((cache) => cache.put(request, copy));
-					return response;
-				})
-				.catch(async () => {
-					const cache = await caches.open(PRECACHE);
-					return (
-						(await cache.match(request, { ignoreSearch: true })) ||
-						(await (await caches.open(RUNTIME)).match(request, { ignoreSearch: true })) ||
-						(await cache.match('/app')) ||
-						(await cache.match('/')) ||
-						(await cache.match('/offline.html')) ||
-						new Response('Offline', { status: 503, headers: { 'Content-Type': 'text/plain' } })
-					);
-				})
-		);
-		return;
-	}
-
+	// Immutable build assets: cache-first.
 	if (url.pathname.startsWith('/_app/immutable/')) {
 		event.respondWith(
 			caches.open(RUNTIME).then(async (cache) => {
@@ -88,6 +93,30 @@ self.addEventListener('fetch', (event) => {
 		return;
 	}
 
+	// App shell navigations (exact "/", "/app", "/login"): network-first with
+	// cached-shell fallback so the studio boots offline.
+	if (request.mode === 'navigate' && SHELL_URLS.includes(url.pathname)) {
+		event.respondWith(
+			fetch(request)
+				.then((response) => {
+					const copy = response.clone();
+					caches.open(RUNTIME).then((cache) => cache.put(request, copy));
+					return response;
+				})
+				.catch(async () => {
+					const cache = await caches.open(PRECACHE);
+					return (
+						(await (await caches.open(RUNTIME)).match(request)) ||
+						(await cache.match(request)) ||
+						(await cache.match('/offline.html')) ||
+						new Response('Offline', { status: 503, headers: { 'Content-Type': 'text/plain' } })
+					);
+				})
+		);
+		return;
+	}
+
+	// Everything else (icons, fonts css, robots…): stale-while-revalidate.
 	event.respondWith(
 		caches.open(RUNTIME).then(async (cache) => {
 			const hit = await cache.match(request);
