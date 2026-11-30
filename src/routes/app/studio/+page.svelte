@@ -56,7 +56,7 @@ function launch() {
 </PageHeader>
 
 <div class="grid min-w-0 gap-5 xl:grid-cols-[1.35fr_.8fr]">
-	<div class="space-y-5">
+	<div class="min-w-0 space-y-5">
 		<!-- intake -->
 		<div class="card relative overflow-hidden p-5 sm:p-6">
 			<div class="pointer-events-none absolute right-0 top-0 h-[220px] w-[260px] rounded-full bg-gold/[0.05] blur-[80px]"></div>
@@ -149,7 +149,7 @@ function launch() {
 	</div>
 
 	<!-- rail -->
-	<div class="space-y-4">
+	<div class="min-w-0 space-y-4">
 		<div class="card p-5">
 			<h3 class="text-[12px] font-semibold text-ink">Studio configuration</h3>
 			<div class="mt-3 space-y-3">

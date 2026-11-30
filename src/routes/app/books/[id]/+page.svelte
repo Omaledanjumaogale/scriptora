@@ -45,7 +45,7 @@ function run(kind: string) {
 {#if book}
 
 	<div class="grid min-w-0 gap-5 xl:grid-cols-[1.5fr_.9fr]">
-		<div class="space-y-5">
+		<div class="min-w-0 space-y-5">
 			<!-- next action -->
 			{#if nextAction}
 				<div class="card relative overflow-hidden border-gold/20 bg-gradient-to-br from-gold/[0.06] via-panel to-panel p-5">
@@ -134,7 +134,7 @@ function run(kind: string) {
 		</div>
 
 		<!-- right rail -->
-		<div class="space-y-5">
+		<div class="min-w-0 space-y-5">
 			<div class="card p-5">
 				<div class="flex items-center gap-4">
 					<BookCover book={book} size="sm" />

@@ -128,7 +128,7 @@ function stageIndex(stage: string) {
 		{/if}
 
 		<!-- right column -->
-		<div class="space-y-5">
+		<div class="min-w-0 space-y-5">
 			<!-- queue -->
 			<div class="card">
 				<div class="flex items-center justify-between border-b border-line px-4 py-3">

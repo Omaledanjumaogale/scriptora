@@ -2,6 +2,7 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { readAdmin, readUser } from '$lib/server/session';
 import { generateChapter, ConvexError } from '$lib/server/convex';
+import { decideGeneration, fallbackChain } from '$lib/server/models';
 
 export const POST: RequestHandler = async (event) => {
 	const [user, admin] = await Promise.all([readUser(event), readAdmin(event)]);
@@ -13,6 +14,12 @@ export const POST: RequestHandler = async (event) => {
 		return json({ error: 'invalid json' }, { status: 400 });
 	}
 	const targetWords = Math.max(600, Math.min(Number(body.targetWords ?? 2400), 8000));
+	// Central registry decides the provider, the hard token ceiling and the
+	// worst-case naira cost before any dispatch (spec §8).
+	const decision = decideGeneration(event, {
+		requestedModel: body.model ? String(body.model) : undefined,
+		targetWords
+	});
 	try {
 		const result = await generateChapter(event, {
 			bookTitle: String(body.bookTitle ?? 'Untitled'),
@@ -27,7 +34,9 @@ export const POST: RequestHandler = async (event) => {
 		});
 		return json({
 			...result,
-			provider: 'agnes',
+			provider: decision.entry.id,
+			model: decision.entry.model,
+			registry: { chain: decision.chain, maxTokens: decision.maxTokens, estimatedCostNaira: decision.estimatedCostNaira, capped: decision.capped },
 			live: true,
 			fallback: false
 		});
@@ -38,6 +47,8 @@ export const POST: RequestHandler = async (event) => {
 				error: message,
 				fallback: true,
 				live: false,
+				provider: 'deterministic',
+				registry: { chain: fallbackChain(event), capped: decision.capped },
 				status: error instanceof ConvexError ? error.status : 502
 			},
 			{ status: 200 }

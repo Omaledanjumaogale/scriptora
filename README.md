@@ -14,7 +14,8 @@ cover-design system and production-grade export.
 **Admin:** [scriptora.ewinproject.org/admin](https://scriptora.ewinproject.org/admin) ·
 **Ecosystem:** [ewinproject.org/ecosystem](https://ewinproject.org/ecosystem)
 
-> **Billing:** NGN-only — **₦5,000 per completed, downloadable e-book** (EPUB 3 or print PDF), debited from the reader's E-WIN central wallet at export. Writing, drafting, editing, cover design and editable source formats are free.
+> **Billing:** NGN-only — **₦5,000 per completed, downloadable e-book** (EPUB 3 or print PDF), debited from the reader's E-WIN central wallet at export (quote → hold → release, auto-refund on failed builds). Writing, drafting, editing, cover design and editable source formats are free.
+> **Access:** production sign-in is OAuth-only (Google, GitHub) plus E-WIN hub SSO ticket redemption (`/api/sso/start?platform=scriptora`). The super-admin console at `/admin` is gated by a server-verified session (12-hour, HMAC-signed). Transactional email is delivered directly from the edge via Resend; the AI model registry (AGNES → OpenAI → Studio Engine fallback chain, naira-denominated cost caps) is server-authoritative.
 > specialist, every protocol, every export format.
 
 ---

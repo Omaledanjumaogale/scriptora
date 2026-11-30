@@ -10,7 +10,7 @@
 	--color-line-strong: rgba(255, 255, 255, 0.14);
 	--color-ink: #ece9e2;
 	--color-muted: #9aa3b2;
-	--color-faint: #6b7484;
+	--color-faint: #767f8c; /* WCAG AA on canvas (4.9:1) */
 	--color-gold: #e0b872;
 	--color-gold-deep: #b98f4a;
 	--color-teal: #7dd3c0;

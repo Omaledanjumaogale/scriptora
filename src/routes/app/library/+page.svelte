@@ -91,7 +91,7 @@ function statusChip(s: string) {
 			{#each [['all', 'All'], ['active', 'Active'], ['draft', 'Draft'], ['complete', 'Complete']] as [key, label]}
 				<button class="chip transition {status === key ? 'chip-gold' : 'hover:border-line-strong'}" onclick={() => (status = key)}>{label}</button>
 			{/each}
-			<select class="select !w-auto !py-1.5 !text-[11px]" bind:value={sort}>
+			<select class="select !w-auto !py-1.5 !text-[11px]" bind:value={sort} aria-label="Sort books">
 				<option value="updated">Recently updated</option>
 				<option value="progress">Most progress</option>
 				<option value="words">Longest</option>
@@ -110,7 +110,7 @@ function statusChip(s: string) {
 							<div class="min-w-0 flex-1">
 								<div class="flex items-start justify-between gap-1">
 									<div class="min-w-0">
-										<h3 class="truncate font-display text-[16px] leading-snug text-ink">{book.title}</h3>
+										<h2 class="truncate font-display text-[16px] leading-snug text-ink">{book.title}</h2>
 										<p class="mt-0.5 truncate text-[10.5px] text-faint">{book.genre} · {book.series || 'Standalone'}</p>
 									</div>
 									<span class="chip !px-1.5 !py-0.5 !text-[8.5px] capitalize {book.status === 'complete' ? 'chip-success' : book.status === 'active' ? 'chip-teal' : ''}">{book.status}</span>

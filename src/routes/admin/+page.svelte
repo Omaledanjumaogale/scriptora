@@ -18,8 +18,11 @@ type Overview = {
 	at: string;
 };
 
+type ModelEntry = { id: string; label: string; kind: string; enabled: boolean; priority: number; model: string; nairaPer1kTokens: number };
+
 type AdminData = {
 	admin: { email: string };
+	modelRegistry?: ModelEntry[];
 	overview: Overview | null;
 	error?: string;
 	integrations: Record<string, boolean>;
@@ -493,7 +496,26 @@ onMount(load);
 							</table>
 						</div>
 					</div>
-				{:else}
+				{:else if tab === 'endpoints'}
+					<div class="border-b border-line p-4">
+						<p class="text-[10px] uppercase tracking-[0.1em] text-faint">AI model registry · server-authoritative fallback chain</p>
+						<div class="mt-3 overflow-x-auto">
+							<table class="w-full min-w-0 text-left text-[11px]">
+								<thead class="border-b border-line text-[9px] uppercase tracking-[0.1em] text-faint"><tr><th class="py-2 pr-3 font-medium">Priority</th><th class="px-2 py-2 font-medium">Provider</th><th class="px-2 py-2 font-medium">Model</th><th class="px-2 py-2 font-medium">Rate</th><th class="px-2 py-2 font-medium">State</th></tr></thead>
+								<tbody>
+									{#each data.modelRegistry ?? [] as m}
+										<tr class="border-b border-line/70 last:border-0">
+											<td class="py-2.5 pr-3 mono text-faint">{m.priority}</td>
+											<td class="px-2 py-2.5 text-ink">{m.label}</td>
+											<td class="px-2 py-2.5 mono text-[10px] text-muted">{m.model}</td>
+											<td class="px-2 py-2.5 mono text-[10px] text-muted">₦{m.nairaPer1kTokens}/1k</td>
+											<td class="px-2 py-2.5"><span class="chip !px-1.5 !py-0 !text-[8px] {m.enabled ? 'chip-success' : ''}">{m.enabled ? 'Active' : 'Off'}</span></td>
+										</tr>
+									{/each}
+								</tbody>
+							</table>
+						</div>
+					</div>
 					<div class="grid gap-2 p-4 sm:grid-cols-2">
 						{#each [
 							['Convex cloud', data.site.convexUrl || 'PUBLIC_CONVEX_URL not set'],

@@ -30,3 +30,31 @@ for (const [out, size, svg] of targets) {
 		.toFile(out);
 	console.log(`wrote ${out} (${size}x${size})`);
 }
+
+// iOS startup images: brand splash at every device size Apple supports.
+const splashes = [
+	['static/splash/splash-1136x640.png', 1136, 640],
+	['static/splash/splash-1170x2532.png', 1170, 2532],
+	['static/splash/splash-1179x2556.png', 1179, 2556],
+	['static/splash/splash-1284x2778.png', 1284, 2778],
+	['static/splash/splash-1290x2796.png', 1290, 2796],
+	['static/splash/splash-1620x2160.png', 1620, 2160],
+	['static/splash/splash-1668x2388.png', 1668, 2388],
+	['static/splash/splash-2048x2732.png', 2048, 2732],
+	['static/splash/splash-828x1792.png', 828, 1792]
+];
+const splashSvg = (w, h) =>
+	Buffer.from(
+		`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">` +
+			`<rect width="${w}" height="${h}" fill="#080a0e"/>` +
+			`<g transform="translate(${w / 2 - 48}, ${h / 2 - 120}) scale(1.5)">${source.toString().replace(/<svg[^>]*>|<\/svg>/g, '').replace(/<rect[^>]*\/>/, '')}</g>` +
+			`<text x="${w / 2}" y="${h / 2 + 96}" text-anchor="middle" font-family="Georgia, serif" font-size="44" fill="#e0b872">Scriptora</text>` +
+			`<text x="${w / 2}" y="${h / 2 + 130}" text-anchor="middle" font-family="Helvetica, sans-serif" font-size="19" fill="#5b636d">AI Publishing Studio · E-WIN</text>` +
+			`</svg>`
+	);
+import { mkdirSync } from 'node:fs';
+mkdirSync('static/splash', { recursive: true });
+for (const [out, w, h] of splashes) {
+	await sharp(splashSvg(w, h)).png({ compressionLevel: 9 }).toFile(out);
+	console.log(`wrote ${out}`);
+}

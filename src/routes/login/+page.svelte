@@ -5,47 +5,32 @@ import { page } from '$app/state';
 import { onMount } from 'svelte';
 import Icon from '$lib/components/Icon.svelte';
 
-let email = $state('amara@venn.co');
-let name = $state('Amara Venn');
 let loading = $state(false);
 let error = $state('');
-let demo = $state(false);
 
 onMount(() => {
 	studio.init();
 	// searchParams are unavailable while the page is being prerendered, so they
 	// are read here in the browser only.
-	const params = page.url.searchParams;
-	demo = params.get('demo') === '1';
-	const queryError = params.get('error');
+	const queryError = page.url.searchParams.get('error');
 	if (queryError) error = decodeURIComponent(queryError);
-	if (demo) {
-		studio.login('amara@venn.co', 'Amara Venn', true);
-		goto('/app');
-	}
 });
 
-function submit(e: Event) {
-	e.preventDefault();
-	if (!email.includes('@')) {
-		error = 'Enter a valid work email.';
-		return;
-	}
+function sso(provider: 'Google' | 'GitHub' | 'hub') {
 	loading = true;
-	setTimeout(() => {
-		studio.login(email, name, false);
-		goto(studio.state.onboarded ? '/app' : '/onboarding');
-	}, 550);
-}
-
-function sso(provider: 'Google' | 'GitHub') {
-	goto(provider === 'Google' ? '/api/auth/google' : '/api/auth/github');
+	goto(
+		provider === 'Google'
+			? '/api/auth/google'
+			: provider === 'GitHub'
+				? '/api/auth/github'
+				: 'https://ewinproject.org/api/sso/start?platform=scriptora&return=https%3A%2F%2Fscriptora.ewinproject.org%2Fapi%2Fauth%2Fhub%2Fcallback'
+	);
 }
 </script>
 
 <svelte:head><title>Sign in — Scriptora</title></svelte:head>
 
-<div class="grid min-h-screen lg:grid-cols-[1.05fr_.95fr]">
+<main class="grid min-h-screen lg:grid-cols-[1.05fr_.95fr]">
 	<!-- left editorial panel -->
 	<div class="grain relative hidden overflow-hidden border-r border-line bg-canvas-2 lg:block">
 		<div class="pointer-events-none absolute -left-20 top-10 h-[420px] w-[420px] rounded-full bg-gold/[0.07] blur-[110px]"></div>
@@ -92,45 +77,29 @@ function sso(provider: 'Google' | 'GitHub') {
 			</a>
 			<p class="eyebrow">Workspace access</p>
 			<h1 class="mt-2 font-display text-[32px] leading-tight">Sign in to the studio.</h1>
-			<p class="mt-2 text-[13px] text-muted">Sign in with Google or GitHub for the live Convex workspace. The email shortcut opens the local demo catalogue.</p>
+			<p class="mt-2 text-[13px] text-muted">Sign in with Google or GitHub to open your live, synchronized publishing workspace.</p>
 
-			<form class="mt-8 space-y-4" onsubmit={submit}>
-				<div>
-					<label class="label" for="email">Work email</label>
-					<input id="email" class="input" type="email" bind:value={email} placeholder="you@studio.com" autocomplete="email" />
-				</div>
-				<div>
-					<label class="label" for="name">Your name</label>
-					<input id="name" class="input" type="text" bind:value={name} placeholder="Amara Venn" autocomplete="name" />
-				</div>
-				{#if error}<p class="text-[11.5px] text-danger">{error}</p>{/if}
-				<button class="btn btn-primary btn-lg w-full" type="submit" disabled={loading}>
-					{#if loading}<Icon name="loader" size={15} class="animate-spin" /> Opening workspace…{:else}Continue <Icon name="arrow-right" size={15} />{/if}
-				</button>
-			</form>
-
-			<div class="my-6 flex items-center gap-3">
-				<span class="h-px flex-1 bg-line"></span><span class="text-[10px] uppercase tracking-[0.12em] text-faint">or</span><span class="h-px flex-1 bg-line"></span>
-			</div>
-
+			{#if error}<p class="mb-4 text-[11.5px] text-danger">{error}</p>{/if}
 			<div class="grid gap-2">
-				<button class="btn btn-secondary w-full" onclick={() => sso('Google')}>
+				<button class="btn btn-primary w-full" disabled={loading} onclick={() => sso('Google')}>
 					<svg width="15" height="15" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.5 12.2c0-.8-.1-1.5-.2-2.2H12v4.2h5.9a5 5 0 0 1-2.2 3.3v2.7h3.6c2.1-1.9 3.2-4.8 3.2-8z"/><path fill="#34A853" d="M12 23c2.8 0 5.2-.9 7-2.5l-3.6-2.7c-1 .7-2.2 1.1-3.4 1.1-2.7 0-5-1.8-5.8-4.3H2.5v2.8A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M6.2 14.6a6.6 6.6 0 0 1 0-4.2V7.6H2.5a11 11 0 0 0 0 9.8z"/><path fill="#EA4335" d="M12 5.4c1.5 0 2.9.5 4 1.5l3-3A11 11 0 0 0 2.5 7.6l3.7 2.8C7 7.9 9.3 5.4 12 5.4z"/></svg>
 					Continue with Google
 				</button>
-				<button class="btn btn-secondary w-full" onclick={() => sso('GitHub')}>
+				<button class="btn btn-secondary w-full" disabled={loading} onclick={() => sso('GitHub')}>
 					<svg width="15" height="15" viewBox="0 0 24 24" fill="currentColor"><path d="M12 .7a11.3 11.3 0 0 0-3.6 22c.6.1.8-.2.8-.5v-1.9c-3.2.7-3.9-1.4-3.9-1.4-.5-1.3-1.3-1.7-1.3-1.7-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1 1.8 2.8 1.3 3.4 1 .1-.8.4-1.3.8-1.6-2.5-.3-5.2-1.3-5.2-5.7 0-1.3.5-2.3 1.2-3.1-.1-.3-.5-1.5.1-3.1 0 0 1-.3 3.2 1.2a11 11 0 0 1 5.8 0C17 4.9 18 5.2 18 5.2c.6 1.6.2 2.8.1 3.1.8.8 1.2 1.8 1.2 3.1 0 4.4-2.6 5.4-5.2 5.7.4.4.8 1.1.8 2.2v3.1c0 .3.2.6.8.5A11.3 11.3 0 0 0 12 .7z"/></svg>
 					Continue with GitHub
 				</button>
+				<button class="btn btn-ghost w-full !text-[11px]" disabled={loading} onclick={() => sso('hub')}>
+					<Icon name="shield" size={13} /> Continue with your E-WIN account
+				</button>
 			</div>
 
-			<div class="mt-6 rounded-xl border border-gold/20 bg-gold/[0.05] p-4">
-				<p class="flex items-center gap-2 text-[11.5px] font-medium text-gold"><Icon name="sparkles" size={14} /> Reviewer shortcut</p>
-				<p class="mt-1.5 text-[11px] leading-relaxed text-muted">Explore the fully populated demo workspace with a 48k-word manuscript, series bible and live agent runs. It syncs to your live Convex workspace after OAuth sign-in.</p>
-				<button class="btn btn-secondary btn-sm mt-3 w-full" onclick={() => { studio.login('amara@venn.co', 'Amara Venn', true); goto('/app'); }}>Enter demo workspace</button>
+			<div class="mt-6 rounded-xl border border-line bg-white/[0.02] p-4">
+				<p class="flex items-center gap-2 text-[11.5px] font-medium text-gold"><Icon name="shield" size={14} /> Secure sign-in</p>
+				<p class="mt-1.5 text-[11px] leading-relaxed text-muted">Your workspace, manuscripts and wallet ledger are bound to your account. Sessions are signed server-side and expire after 7 days.</p>
 			</div>
 
-			<p class="mt-6 text-center text-[10px] leading-relaxed text-faint">By continuing you agree to the demo terms. No payment is collected in this build.</p>
+			<p class="mt-6 text-center text-[10px] leading-relaxed text-faint">Protected by the E-WIN Project Ecosystem. All billing in Nigeria Naira (NGN).</p>
 		</div>
 	</div>
-</div>
+</main>

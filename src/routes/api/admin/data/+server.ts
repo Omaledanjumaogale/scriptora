@@ -2,6 +2,7 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { readAdmin } from '$lib/server/session';
 import { adminOverview } from '$lib/server/convex';
+import { modelRegistry } from '$lib/server/models';
 import { integrationPresence, publicValue, runtimeEnv, siteOrigin } from '$lib/server/env';
 
 export const GET: RequestHandler = async (event) => {
@@ -14,6 +15,7 @@ export const GET: RequestHandler = async (event) => {
 			admin,
 			overview,
 			integrations: integrationPresence(env),
+			modelRegistry: modelRegistry(event).map((e) => ({ id: e.id, label: e.label, kind: e.kind, enabled: e.enabled, priority: e.priority, model: e.model, nairaPer1kTokens: e.nairaPer1kTokens })),
 			site: {
 				origin: siteOrigin(event),
 				publicUrl: publicValue('PUBLIC_SITE_URL', 'https://scriptora.ewinproject.org'),
@@ -33,6 +35,7 @@ export const GET: RequestHandler = async (event) => {
 				error: error instanceof Error ? error.message : 'Live admin data unavailable',
 				overview: null,
 				integrations: integrationPresence(env),
+				modelRegistry: modelRegistry(event).map((e) => ({ id: e.id, label: e.label, kind: e.kind, enabled: e.enabled, priority: e.priority, model: e.model, nairaPer1kTokens: e.nairaPer1kTokens })),
 				at: new Date().toISOString()
 			},
 			{ status: 200 }

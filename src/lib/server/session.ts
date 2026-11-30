@@ -6,7 +6,9 @@ export type SessionUser = {
 	email: string;
 	name: string;
 	avatar?: string;
-	provider: 'google' | 'github';
+	provider: 'google' | 'github' | 'hub';
+	/** E-WIN central identity subject (hub member id) when signed in via SSO. */
+	hubSubject?: string;
 	workspaceKey: string;
 };
 

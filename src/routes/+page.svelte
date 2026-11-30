@@ -47,10 +47,6 @@ const faqs = [
 
 let openFaq = $state(0);
 
-function enterDemo() {
-	studio.login('amara@venn.co', 'Amara Venn', true);
-	goto('/app');
-}
 </script>
 
 <svelte:head>
@@ -58,7 +54,7 @@ function enterDemo() {
 	<meta name="description" content="Blueprint, draft, edit, design and export complete books with an orchestrated team of specialist agents. Scriptora is the enterprise publishing studio." />
 </svelte:head>
 
-<div class="min-h-screen overflow-hidden bg-canvas text-ink">
+<main class="min-h-screen overflow-hidden bg-canvas text-ink">
 	<!-- nav -->
 	<header class="fixed inset-x-0 top-0 z-40 border-b border-white/[0.06] bg-canvas/75 backdrop-blur-xl [padding-top:env(safe-area-inset-top)]">
 		<div class="mx-auto flex h-16 max-w-[1240px] items-center gap-4 px-5">
@@ -78,7 +74,7 @@ function enterDemo() {
 			</nav>
 			<div class="ml-auto flex items-center gap-2">
 				<a href="/login" class="btn btn-ghost hidden sm:inline-flex">Sign in</a>
-				<a href="/login?demo=1" class="btn btn-primary">Enter the studio <Icon name="arrow-right" size={14} /></a>
+				<a href="/login" class="btn btn-primary">Enter the studio <Icon name="arrow-right" size={14} /></a>
 				<button class="btn btn-ghost p-2 md:hidden" onclick={() => (menuOpen = !menuOpen)} aria-label="Menu"><Icon name="menu" size={18} /></button>
 			</div>
 		</div>
@@ -119,7 +115,7 @@ function enterDemo() {
 					Not a prompt in a text box. A governed pipeline from concept to EPUB — with human approval at every gate.
 				</p>
 				<div class="mt-7 flex flex-wrap items-center gap-3">
-					<a href="/login?demo=1" class="btn btn-primary btn-lg">Open the live demo <Icon name="arrow-up-right" size={15} /></a>
+					<a href="/login" class="btn btn-primary btn-lg">Start publishing <Icon name="arrow-up-right" size={15} /></a>
 					<a href="#how" class="btn btn-secondary btn-lg">See the pipeline</a>
 				</div>
 				<div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2 text-[11px] text-faint">
@@ -313,7 +309,7 @@ function enterDemo() {
 					</div>
 					<div class="flex flex-col justify-center border-t border-gold/15 bg-canvas/40 p-7 lg:border-l lg:border-t-0">
 						<p class="text-[12px] leading-relaxed text-muted">Start in the full demo workspace with a complete manuscript, a series bible and a published title. Connect your E-WIN central wallet when you are ready to publish.</p>
-						<a href="/login?demo=1" class="btn btn-primary btn-lg mt-5 w-full">Open the demo</a>
+						<a href="/login" class="btn btn-primary btn-lg mt-5 w-full">Sign in to publish</a>
 						<a href="/login" class="btn btn-secondary mt-2 w-full">Sign in & connect wallet</a>
 						<p class="mt-4 text-center text-[10px] leading-relaxed text-faint">All amounts in Nigeria Naira (NGN). Wallet debits settle through the E-WIN central hub.</p>
 					</div>
@@ -350,10 +346,9 @@ function enterDemo() {
 			<div class="relative">
 				<p class="eyebrow">Your next book is already in there</p>
 				<h2 class="mx-auto mt-3 max-w-[640px] font-display text-[32px] leading-tight sm:text-[44px]">Stop prompting. Start publishing.</h2>
-				<p class="mx-auto mt-4 max-w-[480px] text-[13px] leading-relaxed text-muted">Enter the demo workspace and open a book that is already 74% produced.</p>
+				<p class="mx-auto mt-4 max-w-[480px] text-[13px] leading-relaxed text-muted">Sign in and open a book that is already 74% produced — blueprint, bible and pipeline included.</p>
 				<div class="mt-7 flex flex-wrap justify-center gap-3">
-					<button class="btn btn-primary btn-lg" onclick={enterDemo}>Open the live demo <Icon name="arrow-right" size={15} /></button>
-					<a href="/login" class="btn btn-secondary btn-lg">Use my workspace</a>
+					<a class="btn btn-primary btn-lg" href="/login">Open your workspace <Icon name="arrow-right" size={15} /></a>
 				</div>
 			</div>
 		</div>
@@ -373,6 +368,6 @@ function enterDemo() {
 				<a href={SITE.ewinEcosystem} class="hover:text-gold" target="_blank" rel="noreferrer">E-WIN ecosystem ↗</a>
 			</div>
 		</div>
-		<div class="border-t border-line px-5 py-4 text-center text-[10px] text-faint">© 2026 Scriptora · Part of the <a class="text-muted hover:text-gold" href={SITE.ewinHub} target="_blank" rel="noreferrer">E-WIN Project Ecosystem</a> · Live Convex state, AGNES generation and Cloudflare edge delivery.</div>
+		<div class="border-t border-line px-5 py-4 text-center text-[10px] text-faint">© 2026 Scriptora · Part of the <a class="underline decoration-line-strong underline-offset-2 hover:text-gold" href={SITE.ewinHub} target="_blank" rel="noreferrer">E-WIN Project Ecosystem</a> · Live Convex state, AGNES generation and Cloudflare edge delivery.</div>
 	</footer>
-</div>
+</main>

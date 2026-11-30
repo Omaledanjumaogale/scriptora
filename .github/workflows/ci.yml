@@ -1,0 +1,27 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - name: Typecheck
+        run: npm run check
+      - name: Build + static-first verification
+        run: npm run build
+      - name: Guard — no secrets in tracked files
+        run: |
+          if git grep -lE "(re_[A-Za-z0-9]{20,}|GOCSPX-[A-Za-z0-9_]|ghp_[A-Za-z0-9]|cfat_[A-Za-z0-9])" -- . ':!README.md'; then
+            echo "::error::Potential secret detected in tracked files"; exit 1
+          fi

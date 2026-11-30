@@ -129,7 +129,7 @@ const syncTone = $derived(
 
 		<div class="scrollbar-none flex-1 overflow-y-auto px-3 pb-4">
 			<p class="px-2.5 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-faint">Workspace</p>
-			<nav class="space-y-0.5">
+			<nav class="space-y-0.5" aria-label="Workspace sections">
 				{#each nav as item}
 					<button class="nav-link w-full {isActive(item.href, item.exact) ? 'active' : ''}" onclick={() => go(item.href)}>
 						<Icon name={item.icon} size={16} />
@@ -144,7 +144,7 @@ const syncTone = $derived(
 			<div class="mx-2.5 my-4 divider"></div>
 
 			<p class="px-2.5 pb-1.5 text-[10px] font-semibold uppercase tracking-[0.14em] text-faint">Recent books</p>
-			<nav class="space-y-0.5">
+			<nav class="space-y-0.5" aria-label="Recent books">
 				{#each studio.activeBooks.slice(0, 4) as book}
 					<button class="nav-link w-full" onclick={() => go(`/app/books/${book.id}`)}>
 						<span class="h-1.5 w-1.5 shrink-0 rounded-full" style="background:{book.cover.palette === 'parchment' || book.cover.palette === 'bone' ? '#b98f4a' : '#7dd3c0'}"></span>
@@ -155,7 +155,7 @@ const syncTone = $derived(
 
 			<div class="mx-2.5 my-4 divider"></div>
 
-			<nav class="space-y-0.5">
+			<nav class="space-y-0.5" aria-label="Account">
 				{#each secondary as item}
 					<button class="nav-link w-full {isActive(item.href) ? 'active' : ''}" onclick={() => go(item.href)}>
 						<Icon name={item.icon} size={16} />

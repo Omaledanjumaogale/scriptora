@@ -3,6 +3,7 @@ import '../app.css';
 import { onMount } from 'svelte';
 import { studio } from '$lib/store.svelte';
 import Toast from '$lib/components/Toast.svelte';
+import InstallPrompt from '$lib/components/InstallPrompt.svelte';
 import type { Snippet } from 'svelte';
 
 let { children }: { children: Snippet } = $props();
@@ -35,3 +36,4 @@ onMount(() => {
 
 {@render children()}
 <Toast />
+<InstallPrompt />

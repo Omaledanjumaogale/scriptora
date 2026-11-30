@@ -12,7 +12,7 @@ import {
 	defaultConfig,
 	slugify
 } from './engine';
-import { createSeedState, DEMO_USER, BOOK_PRICE, uid } from './seed';
+import { createSeedState, BOOK_PRICE, uid } from './seed';
 import type { Activity, AgentRun, AppState, Book, Chapter, User } from './types';
 
 const KEY = 'scriptora.workspace.v1';
@@ -22,7 +22,7 @@ export type LiveSession = {
 	email: string;
 	name: string;
 	avatar?: string;
-	provider: 'google' | 'github';
+	provider: 'google' | 'github' | 'hub';
 	workspaceKey: string;
 	/** Server-verified: this signed-in email is the configured super admin. */
 	isSuperAdmin?: boolean;
@@ -55,6 +55,8 @@ class StudioStore {
 	private syncTimer: ReturnType<typeof setTimeout> | null = null;
 	private suppressSync = false;
 	private connectivityBound = false;
+	private broadcast: BroadcastChannel | null = null;
+	private lastFocusPull = 0;
 
 	init() {
 		if (!browser || this.ready) return;
@@ -67,7 +69,43 @@ class StudioStore {
 		this.ready = true;
 		document.documentElement.classList.add('dark');
 		this.bindConnectivity();
+		this.bindRealtime();
 		void this.bootstrapLive();
+	}
+
+	/**
+	 * Real-time synchronization (spec §7): every signed-in tab or installed
+	 * PWA window receives workspace changes instantly through a
+	 * BroadcastChannel, and re-pulls the authoritative server state when the
+	 * tab regains focus — so the account is one live surface across browsers,
+	 * tabs and installed devices.
+	 */
+	private bindRealtime() {
+		if (!browser || this.broadcast) return;
+		try {
+			this.broadcast = new BroadcastChannel('scriptora-sync');
+			this.broadcast.onmessage = (event: MessageEvent) => {
+				const data = event.data as { type?: string; state?: AppState; workspaceKey?: string };
+				if (data.type !== 'state' || !data.state) return;
+				// Account isolation: only accept broadcasts for this account.
+				if (this.session?.workspaceKey && data.workspaceKey !== this.session.workspaceKey) return;
+				this.suppressSync = true;
+				this.state = data.state;
+				this.suppressSync = false;
+				this.saveLocal();
+			};
+		} catch {
+			/* BroadcastChannel unsupported — sync still works per tab */
+		}
+		document.addEventListener('visibilitychange', () => {
+			if (document.visibilityState === 'visible' && this.session) {
+				const now = Date.now();
+				if (now - this.lastFocusPull > 15_000) {
+					this.lastFocusPull = now;
+					void this.pullRemote();
+				}
+			}
+		});
 	}
 
 	/** Connectivity: when the device comes back online, flush queued saves. */
@@ -95,7 +133,7 @@ class StudioStore {
 			if (!res.ok) throw new Error('Session endpoint unavailable');
 			const data = (await res.json()) as {
 				authenticated: boolean;
-				user?: { email: string; name: string; avatar?: string; provider: 'google' | 'github'; workspaceKey: string };
+				user?: { email: string; name: string; avatar?: string; provider: 'google' | 'github' | 'hub'; hubSubject?: string; workspaceKey: string };
 				isSuperAdmin?: boolean;
 			};
 			if (!data.authenticated || !data.user) {
@@ -250,6 +288,20 @@ class StudioStore {
 	persist() {
 		this.saveLocal();
 		this.queueRemoteSync();
+		this.broadcastState();
+	}
+
+	private broadcastState() {
+		if (!this.broadcast || !browser) return;
+		try {
+			this.broadcast.postMessage({
+				type: 'state',
+				state: JSON.parse(JSON.stringify(this.state)) as AppState,
+				workspaceKey: this.session?.workspaceKey
+			});
+		} catch {
+			/* structured-clone failure — ignore */
+		}
 	}
 
 	/** Activate the waiting service worker and reload into the new version. */
@@ -342,6 +394,8 @@ class StudioStore {
 				/* best effort */
 			}
 		}
+		this.broadcast?.close();
+		this.broadcast = null;
 		this.session = null;
 		this.syncStatus = 'mock';
 		this.offlineDevice = false;
