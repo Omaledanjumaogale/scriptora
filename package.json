@@ -16,8 +16,6 @@
     "verify:static": "node scripts/verify-static.mjs"
   },
   "devDependencies": {
-    "@cloudflare/workerd-windows-64": "^1.20261129.1",
-    "@esbuild/win32-x64": "^0.28.2",
     "@sveltejs/adapter-cloudflare": "^7.2.10",
     "@sveltejs/kit": "^2.70.4",
     "@sveltejs/vite-plugin-svelte": "^6.2.4",
