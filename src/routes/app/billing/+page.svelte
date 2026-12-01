@@ -27,13 +27,14 @@ onMount(async () => {
 });
 
 function openHub() {
-	studio.notify('Top up in the E-WIN hub wallet, then return here — the next export quotes live.');
+	studio.notify('Opening the E-WIN hub wallet — top up there, then return; the next unlock quotes live.');
+	window.open('https://ewinproject.org/wallet', '_blank', 'noopener,noreferrer');
 }
 </script>
 
 <svelte:head><title>Billing — Scriptora</title></svelte:head>
 
-<PageHeader eyebrow="Billing" title="₦5,000 per finished e-book. Nothing before that." description="Scriptora is NGN-only. Creating, drafting, editing and cover design are free. Each completed, downloadable e-book (EPUB 3 or print-ready PDF) is ₦5,000, debited from your E-WIN central wallet at export.">
+<PageHeader eyebrow="Billing" title="₦5,000 per finished e-book. Nothing before that." description="Scriptora is NGN-only. Creating, drafting, editing and cover design are free. Reading the first three pages is free. Unlocking a completed e-book — the full manuscript and every download format — is a one-time ₦5,000 from your E-WIN central wallet.">
 	<span class="chip chip-success"><Icon name="check-circle" size={12} /> NGN · Nigeria Naira</span>
 	<button class="btn btn-secondary" onclick={openHub}><Icon name="external" size={14} /> E-WIN hub wallet</button>
 </PageHeader>
@@ -53,7 +54,7 @@ function openHub() {
 							<span class="font-display text-[44px] leading-none text-ink">{naira(BOOK_PRICE_NAIRA)}</span>
 							<span class="text-[12px] text-muted">/ completed e-book</span>
 						</div>
-						<p class="mt-1.5 text-[11px] text-faint">Charged only when a validated EPUB or print PDF is generated · automatic refund on failed builds</p>
+						<p class="mt-1.5 text-[11px] text-faint">Charged once when you unlock a completed book · failed unlock attempts are refunded automatically</p>
 					</div>
 					<div class="text-right">
 						<p class="text-[9px] uppercase tracking-[0.12em] text-faint">Wallet balance</p>
@@ -64,10 +65,10 @@ function openHub() {
 							<p class="mt-0.5 text-[9.5px] text-faint">E-WIN central wallet · live</p>
 						{:else if wallet?.configured}
 							<p class="mt-1 mono text-[13px] text-warning">Unavailable</p>
-							<p class="mt-0.5 text-[9.5px] text-faint">Bridge unreachable — exports still work</p>
+							<p class="mt-0.5 text-[9.5px] text-faint">Bridge unreachable — retry shortly</p>
 						{:else}
 							<p class="mt-1 mono text-[13px] text-muted">{naira(BOOK_PRICE_NAIRA)} / e-book</p>
-							<p class="mt-0.5 text-[9.5px] text-faint">Central wallet not linked yet — debits are recorded in demo billing</p>
+							<p class="mt-0.5 text-[9.5px] text-faint">Wallet bridge activating — request access from any book’s export page</p>
 						{/if}
 					</div>
 				</div>
@@ -135,7 +136,7 @@ function openHub() {
 		<div class="card p-5">
 			<h3 class="text-[12px] font-semibold text-ink">E-WIN central wallet</h3>
 			<div class="mt-3 space-y-2 text-[10.5px]">
-				<p class="text-ink">{studio.user?.name ?? 'Venn & Co. Publishing'}</p>
+				<p class="text-ink">{studio.user?.name ?? 'Your studio'}</p>
 				<p class="text-muted">{studio.user?.email ?? 'amara@venn.co'}</p>
 				<p class="text-faint">Platform ID · scriptora</p>
 				<p class="text-faint">Settlement currency · NGN</p>
@@ -146,9 +147,9 @@ function openHub() {
 		<div class="card p-5">
 			<h3 class="text-[12px] font-semibold text-ink">Wallet terms</h3>
 			<ul class="mt-3 space-y-2 text-[9.5px] leading-relaxed text-muted">
-				<li>Each completed, downloadable e-book is ₦5,000 (NGN only).</li>
-				<li>The debit is quoted, held and settled at export time.</li>
-				<li>Failed builds refund the hold automatically.</li>
+				<li>Each completed e-book unlocks for ₦5,000 (NGN only).</li>
+				<li>Unlocking quotes, holds and settles once from your central wallet.</li>
+				<li>Failed unlock attempts refund the hold automatically.</li>
 				<li>Receipts are recorded here and in the E-WIN hub ledger.</li>
 				<li>Disputes route through the E-WIN hub support desk.</li>
 			</ul>
@@ -157,13 +158,14 @@ function openHub() {
 		<div class="card p-5">
 			<h3 class="text-[12px] font-semibold text-ink">Workspace seats</h3>
 			<div class="mt-3 space-y-2">
-				{#each [['Amara Venn', 'Owner'], ['Nadia Okoro', 'Editor'], ['Jonah Hale', 'Author']] as [name, role]}
-					<div class="flex items-center justify-between text-[10px]">
-						<span class="text-muted">{name}</span><span class="text-faint">{role}</span>
-					</div>
-				{/each}
+				<div class="flex items-center justify-between text-[10px]">
+					<span class="text-muted">{studio.user?.name ?? 'Not signed in'}</span><span class="text-faint">Owner</span>
+				</div>
+				{#if studio.state.workspace.seats > 1}
+					<p class="text-[10px] text-faint">{studio.state.workspace.seats - 1} collaborator seat{studio.state.workspace.seats - 1 === 1 ? '' : 's'} available on request.</p>
+				{/if}
 			</div>
-			<p class="mt-3 text-[9px] text-faint">Collaboration is free — only published e-books are charged.</p>
+			<p class="mt-3 text-[9px] text-faint">Collaboration is free — only unlocked e-books are charged.</p>
 		</div>
 	</div>
 </div>

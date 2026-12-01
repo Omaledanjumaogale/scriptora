@@ -19,6 +19,17 @@ export const BOOK_PRICE_NAIRA = 5_000;
 
 export const KOBO_PER_NAIRA = 100;
 
+/**
+ * Downline compensation: 25% of every ₦5,000 e-book payment is credited to the
+ * E-WIN user who referred the buyer — continuously, for the life of the
+ * account. 1,250 naira = 125,000 kobo.
+ */
+export const REFERRAL_RATE = 0.25;
+export const REFERRAL_COMMISSION_KOBO = BOOK_PRICE_KOBO * REFERRAL_RATE;
+
+/** Free preview: every reader may read the first three pages before paying. */
+export const PREVIEW_PAGES = 3;
+
 /** Format a naira amount: naira(5000) → "₦5,000". */
 export function naira(amount: number, opts: { decimals?: boolean } = {}): string {
 	const value = Number.isFinite(amount) ? amount : 0;

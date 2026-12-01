@@ -32,16 +32,27 @@ for (const [out, size, svg] of targets) {
 }
 
 // iOS startup images: brand splash at every device size Apple supports.
+// Portrait pixel sizes Apple uses for startup images (CSS size × DPR).
 const splashes = [
-	['static/splash/splash-1136x640.png', 1136, 640],
+	['static/splash/splash-640x960.png', 640, 960],
+	['static/splash/splash-640x1136.png', 640, 1136],
+	['static/splash/splash-750x1334.png', 750, 1334],
+	['static/splash/splash-1125x2436.png', 1125, 2436],
+	['static/splash/splash-1242x2208.png', 1242, 2208],
+	['static/splash/splash-1242x2688.png', 1242, 2688],
 	['static/splash/splash-1170x2532.png', 1170, 2532],
 	['static/splash/splash-1179x2556.png', 1179, 2556],
+	['static/splash/splash-1206x2622.png', 1206, 2622],
 	['static/splash/splash-1284x2778.png', 1284, 2778],
 	['static/splash/splash-1290x2796.png', 1290, 2796],
+	['static/splash/splash-1320x2868.png', 1320, 2868],
+	['static/splash/splash-828x1792.png', 828, 1792],
+	['static/splash/splash-1488x2266.png', 1488, 2266],
+	['static/splash/splash-1536x2048.png', 1536, 2048],
 	['static/splash/splash-1620x2160.png', 1620, 2160],
+	['static/splash/splash-1640x2360.png', 1640, 2360],
 	['static/splash/splash-1668x2388.png', 1668, 2388],
-	['static/splash/splash-2048x2732.png', 2048, 2732],
-	['static/splash/splash-828x1792.png', 828, 1792]
+	['static/splash/splash-2048x2732.png', 2048, 2732]
 ];
 const splashSvg = (w, h) =>
 	Buffer.from(

@@ -4,22 +4,65 @@ import { download } from '$lib/export';
 import Icon from '$lib/components/Icon.svelte';
 import PageHeader from '$lib/components/PageHeader.svelte';
 import Avatar from '$lib/components/Avatar.svelte';
-import { SITE, OAUTH_CALLBACKS } from '$lib/config';
+import { SITE } from '$lib/config';
+import { BOOK_PRICE_KOBO, nairaKobo } from '$lib/money';
+import { disablePush, enablePush, pushPermission, pushSupported, type PushState } from '$lib/push';
 
-let tab = $state<'profile' | 'workspace' | 'providers' | 'integrations' | 'team' | 'data'>('profile');
+type Tab = 'profile' | 'appearance' | 'reading' | 'workflow' | 'notifications' | 'referrals' | 'workspace' | 'providers' | 'data';
+
+let tab = $state<Tab>('profile');
 let name = $state(studio.user?.name ?? '');
-let email = $state(studio.user?.email ?? '');
 let wsName = $state(studio.state.workspace.name);
-let inviteName = $state('');
-let inviteEmail = $state('');
-let inviteRole = $state('Editor');
 let saved = $state(false);
+let referralLoading = $state(false);
+let referralLoaded = $state(false);
+let pushState = $state<PushState>('default');
+let pushBusy = $state(false);
+let copied = $state(false);
+
+const prefs = $derived(studio.preferences);
+const price = nairaKobo(BOOK_PRICE_KOBO);
+const referralLink = $derived(
+	typeof location !== 'undefined' ? `${location.origin}/login?ref=${studio.referral.code}` : `${SITE.url}/login?ref=${studio.referral.code}`
+);
+
+const tabs: [Tab, string, string][] = [
+	['profile', 'Profile', 'users'],
+	['appearance', 'Appearance', 'sparkles'],
+	['reading', 'Reading', 'book-open'],
+	['workflow', 'Workflow', 'studio'],
+	['notifications', 'Notifications', 'mail'],
+	['referrals', 'Referrals', 'gift'],
+	['workspace', 'Workspace', 'grid'],
+	['providers', 'Model routing', 'server'],
+	['data', 'Data & privacy', 'shield']
+];
+
+$effect(() => {
+	if (tab !== 'notifications') return;
+	pushState = pushSupported() ? pushPermission() : 'unsupported';
+});
+
+$effect(() => {
+	if (tab !== 'referrals' || referralLoaded || !studio.session) return;
+	referralLoaded = true;
+	referralLoading = true;
+	void studio.refreshReferrals().finally(() => (referralLoading = false));
+});
 
 function saveProfile() {
-	if (!studio.user) return;
-	studio.user.name = name;
-	studio.user.email = email;
-	studio.user.initials = name.split(' ').filter(Boolean).map((p) => p[0]).join('').slice(0, 2).toUpperCase();
+	if (!studio.user) {
+		studio.notify('Sign in to edit your profile.', 'error');
+		return;
+	}
+	studio.user.name = name.trim() || studio.user.name;
+	studio.user.initials = studio.user.name
+		.split(' ')
+		.filter(Boolean)
+		.map((part) => part[0])
+		.join('')
+		.slice(0, 2)
+		.toUpperCase();
 	studio.persist();
 	saved = true;
 	studio.notify('Profile saved');
@@ -27,29 +70,41 @@ function saveProfile() {
 }
 
 function saveWorkspace() {
-	studio.state.workspace.name = wsName;
+	studio.state.workspace.name = wsName.trim() || 'My studio';
 	studio.persist();
 	studio.notify('Workspace updated');
 }
 
-function toggleProvider(id: string) {
-	const p = studio.state.workspace.providers.find((x) => x.id === id);
-	if (!p) return;
-	p.connected = !p.connected;
-	p.lastUsed = p.connected ? new Date().toISOString() : p.lastUsed;
-	studio.persist();
-	studio.notify(`${p.name} ${p.connected ? 'connected' : 'disconnected'}`);
+async function togglePush() {
+	pushBusy = true;
+	try {
+		if (pushState === 'granted' && prefs.notifications.push) {
+			await disablePush();
+			studio.setPreferences({ notifications: { ...prefs.notifications, push: false } });
+			studio.notify('Push notifications turned off for this device');
+		} else {
+			const result = await enablePush();
+			if (result.ok) {
+				studio.setPreferences({ notifications: { ...prefs.notifications, push: true } });
+				studio.notify('Push notifications enabled');
+			} else {
+				studio.notify(result.reason ?? 'Push could not be enabled', 'error');
+			}
+		}
+	} finally {
+		pushState = pushSupported() ? pushPermission() : 'unsupported';
+		pushBusy = false;
+	}
 }
 
-function invite() {
-	if (!inviteEmail.includes('@')) {
-		studio.notify('Enter a valid email to invite.', 'error');
-		return;
+async function copyLink() {
+	try {
+		await navigator.clipboard.writeText(referralLink);
+		copied = true;
+		setTimeout(() => (copied = false), 2000);
+	} catch {
+		studio.notify('Copy failed — select the link manually.', 'error');
 	}
-	studio.inviteMember(inviteName, inviteEmail, inviteRole);
-	studio.notify(`Invitation sent to ${inviteEmail}`);
-	inviteName = '';
-	inviteEmail = '';
 }
 
 function exportAll() {
@@ -57,228 +112,319 @@ function exportAll() {
 	studio.notify('Workspace archive downloaded');
 }
 
-function resetDemo() {
-	if (confirm('Reset the workspace to the original demo catalogue? Local changes will be lost.')) {
+function clearDeviceCache() {
+	if (!confirm('Clear this device’s offline copy of the workspace? Your account data stays on the server and reloads on next open.')) return;
+	try {
 		localStorage.removeItem('scriptora.workspace.v1');
-		location.reload();
+		if (studio.session?.workspaceKey) localStorage.removeItem(`scriptora.workspace.v1::${studio.session.workspaceKey}`);
+		navigator.serviceWorker?.controller?.postMessage({ type: 'CLEAR_ACCOUNT_CACHES' });
+	} catch {
+		/* storage blocked */
 	}
+	studio.notify('Offline copy cleared');
 }
 </script>
 
 <svelte:head><title>Settings — Scriptora</title></svelte:head>
 
-<PageHeader eyebrow="Workspace" title="Settings" description="Identity, providers, live stack, team and data controls. Provider keys stay server-side; the browser only sees presence and workspace state.">
+<PageHeader eyebrow="Account" title="Settings" description="Your preferences travel with your account — across browsers, tabs and the installed app. Only features available on your plan are shown.">
 	{#if saved}<span class="chip chip-success"><Icon name="check" size={11} /> Saved</span>{/if}
-	<button class="btn btn-primary" onclick={saveProfile}>Save changes</button>
+	<button class="btn btn-primary" onclick={saveProfile}>Save profile</button>
 </PageHeader>
 
 <div class="grid gap-5 lg:grid-cols-[190px_1fr]">
-	<nav class="flex gap-1 overflow-x-auto lg:flex-col">
-		{#each [['profile', 'Profile', 'users'], ['workspace', 'Workspace', 'grid'], ['providers', 'Providers', 'server'], ['integrations', 'Live stack', 'sparkles'], ['team', 'Team', 'users'], ['data', 'Data & privacy', 'shield']] as [k, l, icon]}
-			<button class="nav-link whitespace-nowrap {tab === k ? 'active' : ''}" onclick={() => (tab = k as typeof tab)}><Icon name={icon} size={15} />{l}</button>
+	<nav class="scrollbar-none -mx-1 flex gap-1 overflow-x-auto px-1 pb-1 lg:mx-0 lg:flex-col lg:overflow-visible lg:px-0" aria-label="Settings sections">
+		{#each tabs as [key, label, icon]}
+			<button class="nav-link whitespace-nowrap {tab === key ? 'active' : ''}" onclick={() => (tab = key)} aria-current={tab === key ? 'page' : undefined}>
+				<Icon name={icon} size={15} />{label}
+			</button>
 		{/each}
 	</nav>
 
-	<div class="space-y-5">
+	<div class="min-w-0 space-y-5">
 		{#if tab === 'profile'}
 			<div class="card p-5">
 				<h2 class="font-display text-[19px] text-ink">Your profile</h2>
 				<p class="mt-0.5 text-[10.5px] text-faint">Appears on approvals, comments and the audit trail.</p>
 				<div class="mt-4 flex items-center gap-4">
 					<Avatar name={name} initials={studio.user?.initials} hue={studio.user?.avatarHue} size={56} />
-					<div>
-						<button class="btn btn-secondary btn-sm" onclick={() => studio.notify('Avatar upload is disabled in demo')}>Change avatar</button>
-						<p class="mt-1.5 text-[9px] text-faint">PNG or JPG, up to 2 MB.</p>
+					<div class="min-w-0">
+						<p class="truncate text-[12px] text-ink">{studio.user?.email ?? 'Not signed in'}</p>
+						<p class="mt-0.5 text-[10px] text-faint">{studio.session?.provider === 'hub' ? 'E-WIN central identity' : studio.session?.provider ? `Signed in with ${studio.session.provider}` : 'Local session'}</p>
 					</div>
 				</div>
 				<div class="mt-5 grid gap-4 sm:grid-cols-2">
-					<div><label class="label" for="n">Full name</label><input id="n" class="input" bind:value={name} /></div>
-					<div><label class="label" for="e">Email</label><input id="e" class="input" type="email" bind:value={email} /></div>
+					<div><label class="label" for="n">Full name</label><input id="n" class="input" bind:value={name} autocomplete="name" /></div>
+					<div><label class="label" for="e">Email</label><input id="e" class="input" type="email" value={studio.user?.email ?? ''} disabled /></div>
 				</div>
 				<div class="mt-4 grid gap-4 sm:grid-cols-2">
 					<div><label class="label" for="role">Role</label><input id="role" class="input" value="Owner" disabled /></div>
-					<div><label class="label" for="tz">Timezone</label><select id="tz" class="select"><option>America/New_York</option><option>Europe/London</option><option>Africa/Lagos</option></select></div>
+					<div><label class="label" for="tz">Timezone</label><input id="tz" class="input" value={Intl.DateTimeFormat().resolvedOptions().timeZone} disabled /></div>
 				</div>
 			</div>
+
+			<div class="card p-5">
+				<h2 class="font-display text-[19px] text-ink">E-WIN identity</h2>
+				<p class="mt-0.5 text-[10.5px] text-faint">Your unique ID on the central E-WIN platform. It tracks referrals, wallet payments and the downline you build.</p>
+				<div class="mt-4 grid gap-3 sm:grid-cols-2">
+					<div class="rounded-lg border border-line bg-white/[0.02] px-3 py-2.5">
+						<p class="text-[9px] uppercase tracking-[0.1em] text-faint">E-WIN user ID</p>
+						<p class="mono mt-1 truncate text-[11px] text-gold">{studio.referral.ewinUserId || 'Issued on hub sign-in'}</p>
+					</div>
+					<div class="rounded-lg border border-line bg-white/[0.02] px-3 py-2.5">
+						<p class="text-[9px] uppercase tracking-[0.1em] text-faint">Referral code</p>
+						<p class="mono mt-1 truncate text-[11px] text-ink">{studio.referral.code || '—'}</p>
+					</div>
+				</div>
+				<div class="mt-4 flex flex-wrap gap-2">
+					<a class="btn btn-secondary btn-sm" href={SITE.ewinHub} target="_blank" rel="noopener noreferrer"><Icon name="globe" size={13} /> E-WIN hub</a>
+					<a class="btn btn-secondary btn-sm" href={SITE.guruBot} target="_blank" rel="noopener noreferrer"><Icon name="sparkles" size={13} /> GuruBot workspace OS</a>
+					{#if studio.session?.isSuperAdmin}
+						<a class="btn btn-primary btn-sm" href="/admin"><Icon name="shield" size={13} /> Admin console</a>
+					{/if}
+				</div>
+			</div>
+		{:else if tab === 'appearance'}
+			<div class="card p-5">
+				<h2 class="font-display text-[19px] text-ink">Appearance</h2>
+				<p class="mt-0.5 text-[10.5px] text-faint">Applied instantly on this device and synced to your account.</p>
+
+				<p class="label mt-5">Accent</p>
+				<div class="mt-2 flex flex-wrap gap-2">
+					{#each [['gold', '#e0b872', 'Gold'], ['teal', '#7dd3c0', 'Teal'], ['violet', '#a78bfa', 'Violet'], ['rose', '#f0a0a8', 'Rose']] as [value, swatch, label]}
+						<button
+							class="flex items-center gap-2 rounded-full border px-3 py-1.5 text-[10.5px] transition {prefs.appearance.accent === value ? 'border-gold/60 bg-gold/10 text-ink' : 'border-line bg-white/[0.02] text-muted hover:border-line-strong'}"
+							onclick={() => studio.setPreferences({ appearance: { ...prefs.appearance, accent: value as typeof prefs.appearance.accent } })}
+							aria-pressed={prefs.appearance.accent === value}
+						>
+							<span class="h-3 w-3 rounded-full" style="background:{swatch}"></span>{label}
+						</button>
+					{/each}
+				</div>
+
+				<div class="mt-5 grid gap-5 sm:grid-cols-2">
+					<div>
+						<p class="label">Density</p>
+						<div class="mt-2 grid grid-cols-2 gap-2">
+							{#each [['comfortable', 'Comfortable'], ['compact', 'Compact']] as [value, label]}
+								<button class="btn btn-sm {prefs.appearance.density === value ? 'btn-primary' : 'btn-secondary'}" onclick={() => studio.setPreferences({ appearance: { ...prefs.appearance, density: value as 'comfortable' | 'compact' } })} aria-pressed={prefs.appearance.density === value}>{label}</button>
+							{/each}
+						</div>
+					</div>
+					<div>
+						<p class="label">Motion</p>
+						<div class="mt-2 grid grid-cols-2 gap-2">
+							{#each [['full', 'Full 3D'], ['reduced', 'Reduced']] as [value, label]}
+								<button class="btn btn-sm {prefs.appearance.motion === value ? 'btn-primary' : 'btn-secondary'}" onclick={() => studio.setPreferences({ appearance: { ...prefs.appearance, motion: value as 'full' | 'reduced' } })} aria-pressed={prefs.appearance.motion === value}>{label}</button>
+							{/each}
+						</div>
+					</div>
+				</div>
+
+				<div class="mt-5">
+					<label class="label" for="scale">Text size <span class="text-gold">{Math.round(prefs.appearance.fontScale * 100)}%</span></label>
+					<input id="scale" class="mt-2 w-full accent-[#e0b872]" type="range" min="0.9" max="1.15" step="0.05" value={prefs.appearance.fontScale} oninput={(event) => studio.setPreferences({ appearance: { ...prefs.appearance, fontScale: Number(event.currentTarget.value) } })} />
+					<p class="mt-1 text-[9.5px] text-faint">Scales the whole interface. Useful on smaller phones and tablets.</p>
+				</div>
+
+				<label class="mt-5 flex items-center justify-between rounded-lg border border-line bg-white/[0.02] px-3 py-2.5">
+					<span>
+						<span class="block text-[11px] text-ink">3D press & glow</span>
+						<span class="block text-[9.5px] text-faint">Depth and light feedback when a control is pressed.</span>
+					</span>
+					<input type="checkbox" class="h-4 w-4 accent-[#e0b872]" checked={prefs.appearance.glow} onchange={(event) => studio.setPreferences({ appearance: { ...prefs.appearance, glow: event.currentTarget.checked } })} />
+				</label>
+			</div>
+		{:else if tab === 'reading'}
+			<div class="card p-5">
+				<h2 class="font-display text-[19px] text-ink">Reading</h2>
+				<p class="mt-0.5 text-[10.5px] text-faint">Typology for the in-app reader and every book preview.</p>
+				<div class="mt-5 grid gap-5 sm:grid-cols-2">
+					<div>
+						<label class="label" for="rfs">Font size <span class="text-gold">{prefs.reading.fontSize}px</span></label>
+						<input id="rfs" class="mt-2 w-full accent-[#e0b872]" type="range" min="16" max="26" step="1" value={prefs.reading.fontSize} oninput={(event) => studio.setPreferences({ reading: { ...prefs.reading, fontSize: Number(event.currentTarget.value) } })} />
+					</div>
+					<div>
+						<label class="label" for="rlh">Line height <span class="text-gold">{prefs.reading.lineHeight.toFixed(2)}</span></label>
+						<input id="rlh" class="mt-2 w-full accent-[#e0b872]" type="range" min="1.4" max="2.1" step="0.05" value={prefs.reading.lineHeight} oninput={(event) => studio.setPreferences({ reading: { ...prefs.reading, lineHeight: Number(event.currentTarget.value) } })} />
+					</div>
+				</div>
+				<p class="label mt-5">Page theme</p>
+				<div class="mt-2 grid grid-cols-3 gap-2">
+					{#each [['ink', 'Night', '#0f131a', '#ece9e2'], ['paper', 'Paper', '#f7f3ea', '#241f18'], ['sepia', 'Sepia', '#efe3cd', '#3a2f21']] as [value, label, bg, fg]}
+						<button class="rounded-lg border p-3 text-left transition {prefs.reading.theme === value ? 'border-gold/60' : 'border-line hover:border-line-strong'}" style="background:{bg};color:{fg}" onclick={() => studio.setPreferences({ reading: { ...prefs.reading, theme: value as typeof prefs.reading.theme } })} aria-pressed={prefs.reading.theme === value}>
+							<span class="block text-[11px] font-medium">{label}</span>
+							<span class="mt-1 block text-[9px] opacity-70">Aa Bb Cc</span>
+						</button>
+					{/each}
+				</div>
+				<div class="mt-5 rounded-lg border border-line bg-white/[0.02] px-3 py-2.5 text-[10.5px] leading-relaxed text-muted">
+					Every reader gets the first <strong class="text-ink">3 pages</strong> free. The complete e-book unlocks for <strong class="text-gold">{price}</strong> from your E-WIN central wallet.
+				</div>
+			</div>
+		{:else if tab === 'workflow'}
+			<div class="card p-5">
+				<h2 class="font-display text-[19px] text-ink">Workflow defaults</h2>
+				<p class="mt-0.5 text-[10.5px] text-faint">New books start with these values. Every title can still override them.</p>
+				<div class="mt-4 grid gap-4 sm:grid-cols-2">
+					<div><label class="label" for="genre">Default genre</label><input id="genre" class="input" value={prefs.workflow.genre} oninput={(event) => studio.setPreferences({ workflow: { ...prefs.workflow, genre: event.currentTarget.value } })} /></div>
+					<div><label class="label" for="audience">Audience</label><input id="audience" class="input" value={prefs.workflow.audience} oninput={(event) => studio.setPreferences({ workflow: { ...prefs.workflow, audience: event.currentTarget.value } })} /></div>
+					<div><label class="label" for="words">Target words</label><input id="words" class="input" type="number" min="10000" max="250000" step="5000" value={prefs.workflow.targetWords} oninput={(event) => studio.setPreferences({ workflow: { ...prefs.workflow, targetWords: Number(event.currentTarget.value) } })} /></div>
+					<div><label class="label" for="chapters">Chapters</label><input id="chapters" class="input" type="number" min="3" max="60" value={prefs.workflow.chapters} oninput={(event) => studio.setPreferences({ workflow: { ...prefs.workflow, chapters: Number(event.currentTarget.value) } })} /></div>
+					<div>
+						<label class="label" for="autonomy">Autonomy</label>
+						<select id="autonomy" class="select" value={prefs.workflow.autonomy} onchange={(event) => studio.setPreferences({ workflow: { ...prefs.workflow, autonomy: event.currentTarget.value as typeof prefs.workflow.autonomy } })}>
+							<option value="copilot">Copilot — approve every scene</option>
+							<option value="supervised">Supervised — approve chapter gates</option>
+							<option value="autonomous">Autonomous — run to review</option>
+						</select>
+					</div>
+					<div>
+						<label class="label" for="palette">Cover palette</label>
+						<select id="palette" class="select" value={prefs.workflow.coverPalette} onchange={(event) => studio.setPreferences({ workflow: { ...prefs.workflow, coverPalette: event.currentTarget.value as typeof prefs.workflow.coverPalette } })}>
+							{#each ['midnight', 'parchment', 'forest', 'oxide', 'violet', 'bone'] as palette}<option value={palette}>{palette}</option>{/each}
+						</select>
+					</div>
+					<div><label class="label" for="language">Language</label><input id="language" class="input" value={prefs.workflow.language} oninput={(event) => studio.setPreferences({ workflow: { ...prefs.workflow, language: event.currentTarget.value } })} /></div>
+				</div>
+			</div>
+		{:else if tab === 'notifications'}
 			<div class="card p-5">
 				<h2 class="font-display text-[19px] text-ink">Notifications</h2>
-				<div class="mt-3 space-y-2.5">
-					{#each [['Agent run complete', true], ['Human gate requires decision', true], ['Continuity finding raised', true], ['Weekly production digest', false], ['Billing receipts', true]] as [label, on]: [string, boolean]}
-						<label class="flex items-center justify-between rounded-md border border-line bg-white/[0.02] px-3 py-2.5">
-							<span class="text-[10.5px] text-muted">{label}</span>
-							<input type="checkbox" checked={on === true} class="h-3.5 w-3.5 accent-[#e0b872]" />
+				<p class="mt-0.5 text-[10.5px] text-faint">Optional push, plus the in-app activity feed that always works.</p>
+				<div class="mt-4 space-y-2.5">
+					<div class="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-line bg-white/[0.02] px-3 py-2.5">
+						<div class="min-w-0">
+							<p class="text-[11px] text-ink">Push notifications</p>
+							<p class="text-[9.5px] text-faint">
+								{#if pushState === 'unsupported'}This browser does not support push.
+								{:else if pushState === 'denied'}Blocked in browser settings — enable notifications for this site.
+								{:else if prefs.notifications.push && pushState === 'granted'}Enabled on this device.
+								{:else}Off. You will still see everything in the activity feed.{/if}
+							</p>
+						</div>
+						<button class="btn btn-sm {prefs.notifications.push ? 'btn-secondary' : 'btn-primary'}" onclick={togglePush} disabled={pushBusy || pushState === 'unsupported' || pushState === 'denied'}>
+							{#if pushBusy}<Icon name="loader" size={12} class="animate-spin" /> Working…{:else if prefs.notifications.push}Turn off{:else}Enable push{/if}
+						</button>
+					</div>
+					{#each [['Email receipts and access confirmations', 'email'], ['Product updates and new studio features', 'product']] as [label, key]}
+						<label class="flex items-center justify-between rounded-lg border border-line bg-white/[0.02] px-3 py-2.5">
+							<span class="text-[11px] text-muted">{label}</span>
+							<input type="checkbox" class="h-4 w-4 accent-[#e0b872]" checked={prefs.notifications[key as 'email' | 'product']} onchange={(event) => studio.setPreferences({ notifications: { ...prefs.notifications, [key]: event.currentTarget.checked } })} />
 						</label>
 					{/each}
 				</div>
+			</div>
+		{:else if tab === 'referrals'}
+			<div class="card relative overflow-hidden border-gold/25 bg-gradient-to-br from-gold/[0.07] via-panel to-panel p-5">
+				<div class="pointer-events-none absolute -right-10 -top-10 h-[180px] w-[180px] rounded-full bg-gold/[0.1] blur-[60px]"></div>
+				<div class="relative">
+					<p class="eyebrow">Downline compensation</p>
+					<h2 class="mt-1 font-display text-[22px] text-ink">Earn 25% of every book your referrals publish.</h2>
+					<p class="mt-1.5 max-w-[62ch] text-[11px] leading-relaxed text-muted">
+						Every successful ₦5,000 e-book payment from an author who joined with your code credits <strong class="text-gold">{nairaKobo(125_000)}</strong> to your E-WIN central wallet — automatically, for as long as they publish. Paid continuously, never once.
+					</p>
+					<div class="mt-4 flex flex-wrap items-center gap-2">
+						<code class="mono truncate rounded-lg border border-line bg-canvas/60 px-3 py-2 text-[10.5px] text-gold">{studio.referral.code || '—'}</code>
+						<button class="btn btn-secondary btn-sm" onclick={copyLink}><Icon name={copied ? 'check' : 'copy'} size={12} /> {copied ? 'Copied' : 'Copy invite link'}</button>
+						<a class="btn btn-ghost btn-sm" href={referralLink}><Icon name="arrow-right" size={12} /> Open link</a>
+					</div>
+					<p class="mt-2 text-[9.5px] text-faint">Your E-WIN user ID <span class="mono text-muted">{studio.referral.ewinUserId || '—'}</span> is the attribution key across the ecosystem.</p>
+				</div>
+			</div>
+
+			<div class="grid gap-4 sm:grid-cols-3">
+				{#each [['Downline', String(studio.referral.downline.length), 'users'], ['Clicks to sales', String(studio.referral.commissions.length), 'book-open'], ['Earned', nairaKobo(studio.referral.earnedKobo), 'wallet']] as [label, value, icon]}
+					<div class="card flex items-center gap-3 p-4">
+						<span class="flex h-9 w-9 items-center justify-center rounded-lg border border-line bg-white/[0.03] text-gold"><Icon name={icon} size={15} /></span>
+						<div><p class="text-[9px] uppercase tracking-[0.1em] text-faint">{label}</p><p class="text-[14px] font-semibold text-ink">{value}</p></div>
+					</div>
+				{/each}
+			</div>
+
+			<div class="card">
+				<div class="flex items-center justify-between border-b border-line px-5 py-3.5">
+					<h2 class="font-display text-[17px] text-ink">Commission ledger</h2>
+					{#if referralLoading}<Icon name="loader" size={13} class="animate-spin text-faint" />{/if}
+				</div>
+				{#if studio.referral.commissions.length}
+					{#each studio.referral.commissions as entry}
+						<div class="table-row flex flex-wrap items-center gap-2 px-5 py-2.5">
+							<div class="min-w-0 flex-1">
+								<p class="truncate text-[10.5px] text-ink">{entry.from} · {entry.bookTitle}</p>
+								<p class="text-[9px] text-faint">{new Date(entry.at).toLocaleDateString('en-NG', { dateStyle: 'medium' })} · {Math.round(entry.rate * 100)}%</p>
+							</div>
+							<span class="mono text-[10.5px] text-gold">{nairaKobo(entry.amountKobo)}</span>
+							<span class="chip !text-[8px] {entry.status === 'credited' ? 'chip-success' : 'chip-gold'}">{entry.status}</span>
+						</div>
+					{/each}
+				{:else}
+					<p class="px-5 py-8 text-center text-[10.5px] text-faint">No commissions yet. Share your link — every ₦5,000 payment from your downline credits ₦1,250 here.</p>
+				{/if}
+			</div>
+
+			<div class="card">
+				<div class="border-b border-line px-5 py-3.5"><h2 class="font-display text-[17px] text-ink">Your downline</h2></div>
+				{#if studio.referral.downline.length}
+					{#each studio.referral.downline as member}
+						<div class="table-row flex items-center gap-2 px-5 py-2.5">
+							<span class="min-w-0 flex-1 truncate text-[10.5px] text-ink">{member.name}</span>
+							<span class="text-[9px] text-faint">{member.purchases} purchases</span>
+							<span class="mono text-[10px] text-teal">{nairaKobo(member.earnedKobo)}</span>
+						</div>
+					{/each}
+				{:else}
+					<p class="px-5 py-6 text-center text-[10.5px] text-faint">No referred authors yet. Your first invite is one copy away.</p>
+				{/if}
 			</div>
 		{:else if tab === 'workspace'}
 			<div class="card p-5">
 				<h2 class="font-display text-[19px] text-ink">Workspace</h2>
 				<div class="mt-4 grid gap-4 sm:grid-cols-2">
 					<div><label class="label" for="w">Name</label><input id="w" class="input" bind:value={wsName} /></div>
-					<div><label class="label" for="plan">Plan</label><input id="plan" class="input" value="Pay per e-book · ₦5,000 (NGN)" disabled /></div>
-					<div><label class="label" for="region">Data region</label><select id="region" class="select"><option>US East</option><option>EU West</option><option>UK</option></select></div>
-					<div><label class="label" for="lang">Default language</label><select id="lang" class="select"><option>English (US)</option><option>English (UK)</option><option>French</option><option>Spanish</option></select></div>
+					<div><label class="label" for="plan">Plan</label><input id="plan" class="input" value="Pay per completed e-book · ₦5,000 (NGN)" disabled /></div>
 				</div>
 				<div class="mt-4 rounded-lg border border-line bg-white/[0.02] p-3">
-					<p class="text-[9px] uppercase tracking-[0.1em] text-faint">Workspace ID</p>
-					<p class="mono mt-1 text-[10px] text-muted">{studio.state.workspace.id}</p>
+					<p class="text-[9px] uppercase tracking-[0.1em] text-faint">Workspace key</p>
+					<p class="mono mt-1 truncate text-[10px] text-muted">{studio.session?.workspaceKey ?? studio.state.workspace.id}</p>
 				</div>
 				<div class="mt-4 flex justify-end"><button class="btn btn-primary" onclick={saveWorkspace}>Save workspace</button></div>
 			</div>
-			<div class="card p-5">
-				<h2 class="font-display text-[19px] text-ink">Defaults</h2>
-				<div class="mt-3 grid gap-4 sm:grid-cols-2">
-					<div><label class="label" for="dm">Drafting model</label><select id="dm" class="select"><option>studio-prose-1</option><option>claude-sonnet-4-5</option><option>gpt-5</option></select></div>
-					<div><label class="label" for="da">Default autonomy</label><select id="da" class="select"><option>Supervised</option><option>Copilot</option><option>Autonomous</option></select></div>
-				</div>
-			</div>
 		{:else if tab === 'providers'}
 			<div class="card p-5">
-				<h2 class="font-display text-[19px] text-ink">Model providers</h2>
-				<p class="mt-0.5 text-[10.5px] text-faint">Route agents to any provider. Keys would live in a server-side secret manager in production.</p>
+				<h2 class="font-display text-[19px] text-ink">Model routing</h2>
+				<p class="mt-0.5 text-[10.5px] text-faint">Provider keys are server-side secrets. The live routing table below is the one your drafts actually use.</p>
 				<div class="mt-4 space-y-2">
-					{#each studio.state.workspace.providers as p}
-						<div class="rounded-lg border border-line bg-white/[0.02] p-3">
-							<div class="flex flex-wrap items-center gap-3">
-								<span class="flex h-8 w-8 items-center justify-center rounded-md border border-line bg-panel text-[9px] font-semibold uppercase text-gold">{p.name.slice(0, 2)}</span>
-								<div class="min-w-0 flex-1">
-									<p class="text-[11.5px] text-ink">{p.name}</p>
-									<p class="truncate text-[9px] text-faint">{p.models.join(' · ')}</p>
-								</div>
-								{#if p.connected}
-									<span class="chip chip-teal !text-[8.5px]">Connected</span>
-									<button class="btn btn-secondary btn-sm" onclick={() => toggleProvider(p.id)}>Disconnect</button>
-								{:else}
-									<button class="btn btn-primary btn-sm" onclick={() => toggleProvider(p.id)}>Connect</button>
-								{/if}
+					{#each studio.state.workspace.providers as provider}
+						<div class="flex items-center gap-3 rounded-lg border border-line bg-white/[0.02] px-3 py-2.5">
+							<span class="flex h-8 w-8 items-center justify-center rounded-md border border-line bg-panel text-[9px] font-semibold uppercase text-gold">{provider.name.slice(0, 2)}</span>
+							<div class="min-w-0 flex-1">
+								<p class="text-[11.5px] text-ink">{provider.name}</p>
+								<p class="truncate text-[9px] text-faint">{provider.models.join(' · ')}</p>
 							</div>
-							{#if p.connected && p.id !== 'scriptora'}
-								<div class="mt-2 grid gap-2 sm:grid-cols-[1fr_auto]">
-									<input class="input !py-1.5 !text-[10px]" type="password" placeholder="API key (not stored in demo)" />
-									<button class="btn btn-secondary btn-sm" onclick={() => studio.notify('Key validated in demo mode')}>Test key</button>
-								</div>
-							{/if}
+							<span class="chip !text-[8.5px] {provider.connected ? 'chip-teal' : ''}">{provider.connected ? 'Active' : 'Standby'}</span>
 						</div>
 					{/each}
 				</div>
+				<p class="mt-3 text-[9.5px] leading-relaxed text-faint">Routing follows the operator's registry: AGNES first, then OpenAI, then the built-in studio engine. Ask your operator to change priorities.</p>
 			</div>
-			<div class="card p-5">
-				<h2 class="font-display text-[19px] text-ink">Routing policy</h2>
-				<div class="mt-3 space-y-2 text-[10.5px]">
-					{#each [['Drafting', 'studio-prose-1'], ['Editing', 'studio-editor-1'], ['Research', 'studio-research-1'], ['Design', 'studio-design-1'], ['Fallback', 'claude-sonnet-4-5']] as [k, v]}
-						<div class="flex items-center justify-between"><span class="text-faint">{k}</span><span class="mono text-muted">{v}</span></div>
-					{/each}
-				</div>
-			</div>
-		{:else if tab === 'integrations'}
-			<div id="integrations" class="card p-5">
-				<div class="flex flex-wrap items-start justify-between gap-3">
-					<div>
-						<h2 class="font-display text-[19px] text-ink">Live stack</h2>
-						<p class="mt-0.5 text-[10.5px] text-faint">Demo catalogue stays usable; live Convex data replaces it as soon as a workspace state is saved.</p>
-					</div>
-					<span class="chip {studio.syncStatus === 'live' ? 'chip-teal' : studio.syncStatus === 'offline' ? '!border-danger/30 !text-danger' : 'chip-gold'} !text-[9px]">
-						{studio.syncStatus === 'live' ? 'Live' : studio.syncStatus === 'saving' ? 'Syncing' : studio.syncStatus === 'connecting' ? 'Connecting' : studio.syncStatus === 'offline' ? 'Offline' : 'Demo data'}
-					</span>
-				</div>
-				<div class="mt-4 grid gap-2 sm:grid-cols-2">
-					{#each [
-						['Convex', SITE.convexUrl.replace('https://', ''), 'State + HTTP actions'],
-						['AGNES AI', 'agnes-3.0-flash', 'Server-side generation'],
-						['Resend', 'no-reply@ewinproject.org', 'Transactional email'],
-						['E-WIN hub', 'ewinproject.org', 'Ecosystem registration'],
-						['Cloudflare Pages', 'scriptora.ewinproject.org', 'Edge delivery'],
-						['R2 assets', 'scriptora-assets', 'Covers + exports']
-					] as [name, value, detail]}
-						<div class="rounded-lg border border-line bg-white/[0.02] px-3 py-2.5">
-							<div class="flex items-center justify-between gap-2">
-								<p class="text-[11px] font-medium text-ink">{name}</p>
-								<span class="h-1.5 w-1.5 rounded-full bg-teal"></span>
-							</div>
-							<p class="mono mt-0.5 truncate text-[9.5px] text-muted">{value}</p>
-							<p class="mt-0.5 text-[9px] text-faint">{detail}</p>
-						</div>
-					{/each}
-				</div>
-				{#if studio.syncError}<p class="mt-3 rounded-md border border-danger/25 bg-danger/10 px-3 py-2 text-[10.5px] text-danger">{studio.syncError}</p>{/if}
-				<div class="mt-4 flex flex-wrap items-center gap-2 rounded-lg border border-line bg-white/[0.02] p-3">
-					<div class="min-w-0 flex-1">
-						<p class="text-[10px] uppercase tracking-[0.1em] text-faint">Signed-in workspace</p>
-						{#if studio.session}
-							<p class="mt-0.5 truncate text-[11px] text-ink">{studio.session.name} · {studio.session.email}</p>
-							<p class="mono truncate text-[9px] text-faint">{studio.session.workspaceKey} via {studio.session.provider}</p>
-						{:else}
-							<p class="mt-0.5 text-[11px] text-muted">No live session — data is local to this browser.</p>
-						{/if}
-					</div>
-					{#if studio.session}
-						<button class="btn btn-secondary btn-sm" onclick={() => { studio.logout(); studio.notify('Signed out of the live workspace'); }}>Sign out</button>
-					{:else}
-						<a class="btn btn-primary btn-sm" href="/api/auth/google">Connect Google</a>
-						<a class="btn btn-secondary btn-sm" href="/api/auth/github">Connect GitHub</a>
-					{/if}
-				</div>
-				<div class="mt-4 grid gap-2 sm:grid-cols-2">
-					<div class="rounded-lg border border-line bg-white/[0.02] px-3 py-2.5">
-						<p class="text-[9px] uppercase tracking-[0.1em] text-faint">Google callback</p>
-						<p class="mono mt-0.5 break-all text-[9.5px] text-muted">{OAUTH_CALLBACKS.google}</p>
-					</div>
-					<div class="rounded-lg border border-line bg-white/[0.02] px-3 py-2.5">
-						<p class="text-[9px] uppercase tracking-[0.1em] text-faint">GitHub callback</p>
-						<p class="mono mt-0.5 break-all text-[9.5px] text-muted">{OAUTH_CALLBACKS.github}</p>
-					</div>
-				</div>
-				<div class="mt-4 flex flex-wrap gap-2">
-					<a class="btn btn-secondary btn-sm" href="/admin"><Icon name="shield" size={13} /> Super admin console</a>
-					<a class="btn btn-ghost btn-sm" href="/api/health" target="_blank"><Icon name="activity" size={13} /> Runtime health</a>
-					<a class="btn btn-ghost btn-sm" href={SITE.ewinEcosystem} target="_blank" rel="noreferrer"><Icon name="arrow-up-right" size={13} /> E-WIN ecosystem</a>
-				</div>
-			</div>
-		{:else if tab === 'team'}
-			<div class="card p-5">
-				<h2 class="font-display text-[19px] text-ink">Team</h2>
-				<p class="mt-0.5 text-[10.5px] text-faint">{studio.state.workspace.seatsUsed} of {studio.state.workspace.seats} seats used.</p>
-				<div class="mt-4 divide-y divide-line">
-					{#each [{ name: studio.user?.name ?? 'Amara Venn', email: studio.user?.email ?? '', role: 'Owner' }, { name: 'Nadia Okoro', email: 'nadia@venn.co', role: 'Editor' }, { name: 'Jonah Hale', email: 'jonah@venn.co', role: 'Author' }] as m}
-						<div class="flex items-center gap-3 py-3">
-							<Avatar name={m.name} size={30} hue={38} />
-							<div class="min-w-0 flex-1"><p class="truncate text-[11px] text-ink">{m.name}</p><p class="truncate text-[9.5px] text-faint">{m.email}</p></div>
-							<span class="chip !text-[8.5px]">{m.role}</span>
-						</div>
-					{/each}
-				</div>
-			</div>
-			<div class="card p-5">
-				<h2 class="font-display text-[19px] text-ink">Invite a teammate</h2>
-				<div class="mt-3 grid gap-3 sm:grid-cols-3">
-					<input class="input" placeholder="Name" bind:value={inviteName} />
-					<input class="input" placeholder="Email" bind:value={inviteEmail} />
-					<select class="select" bind:value={inviteRole}><option>Editor</option><option>Author</option><option>Viewer</option></select>
-				</div>
-				<button class="btn btn-primary mt-3" onclick={invite}>Send invitation</button>
-			</div>
-		{:else}
+		{:else if tab === 'data'}
 			<div class="card p-5">
 				<h2 class="font-display text-[19px] text-ink">Data & privacy</h2>
-				<p class="mt-0.5 text-[10.5px] text-faint">Your manuscripts are yours. Scriptora does not train on workspace content.</p>
+				<p class="mt-0.5 text-[10.5px] text-faint">Your manuscript stays yours. Exports never leave the device unless you archive them.</p>
 				<div class="mt-4 space-y-2">
-					{#each [['Manuscript storage', 'Local-first in this build; Convex sync when configured'], ['Model training', 'Never — no workspace content is used for training'], ['Subprocessors', 'Provider selected per agent; see routing policy'], ['Retention', 'Until you delete the project or workspace'], ['Data residency', 'US East (demo)']] as [k, v]}
-						<div class="rounded-lg border border-line bg-white/[0.02] px-3 py-2.5">
-							<p class="text-[9px] uppercase tracking-[0.1em] text-faint">{k}</p>
-							<p class="mt-0.5 text-[10.5px] text-muted">{v}</p>
-						</div>
-					{/each}
-				</div>
-				<div class="mt-4 flex flex-wrap gap-2">
-					<button class="btn btn-secondary" onclick={exportAll}><Icon name="download" size={14} /> Export all data</button>
-					<button class="btn btn-secondary" onclick={() => studio.notify('Deletion request logged — owner confirmation required')}>Delete workspace</button>
+					<button class="btn btn-secondary w-full justify-between" onclick={exportAll}><span class="flex items-center gap-2"><Icon name="download" size={14} /> Download workspace archive</span><Icon name="arrow-right" size={13} /></button>
+					<button class="btn btn-secondary w-full justify-between" onclick={clearDeviceCache}><span class="flex items-center gap-2"><Icon name="server" size={14} /> Clear this device’s offline copy</span><Icon name="arrow-right" size={13} /></button>
+					<button class="btn btn-secondary w-full justify-between" onclick={() => studio.logout()}><span class="flex items-center gap-2"><Icon name="logout" size={14} /> Sign out everywhere</span><Icon name="arrow-right" size={13} /></button>
 				</div>
 			</div>
-			<div class="card border-danger/20 p-5">
-				<h2 class="font-display text-[19px] text-ink">Danger zone</h2>
-				<p class="mt-1 text-[10.5px] leading-relaxed text-muted">Reset the local demo workspace to its original catalogue. This removes books, runs and settings you created in this browser.</p>
-				<button class="btn btn-danger mt-3" onclick={resetDemo}><Icon name="trash" size={14} /> Reset demo workspace</button>
+			<div class="card p-5">
+				<h2 class="font-display text-[19px] text-ink">Sync</h2>
+				<div class="mt-2 flex items-center gap-2 text-[10.5px]">
+					<span class="h-2 w-2 rounded-full {studio.syncStatus === 'live' ? 'bg-teal' : studio.syncStatus === 'offline' ? 'bg-danger' : 'bg-gold'}"></span>
+					<span class="text-muted">{studio.syncStatus === 'live' ? 'Live across your devices' : studio.syncStatus === 'saving' ? 'Syncing…' : studio.syncStatus === 'connecting' ? 'Connecting…' : studio.syncStatus === 'offline' ? 'Offline — changes saved on this device' : 'Local only — sign in to sync'}</span>
+				</div>
+				{#if studio.syncError}<p class="mt-2 text-[9.5px] text-danger">{studio.syncError}</p>{/if}
 			</div>
 		{/if}
 	</div>

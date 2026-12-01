@@ -57,15 +57,32 @@ export const GET: RequestHandler = async (event) => {
 			storage
 		});
 	} catch (error) {
-		return json(
-			{
-				mode: 'offline',
-				state: null,
-				error: error instanceof Error ? error.message : 'Live state unavailable',
-				authenticated: true
-			},
-			{ status: 200 }
-		);
+		// Convex unreachable or its quota lapsed. The authoritative payload is
+		// mirrored in R2 on every save, so read it directly instead of going
+		// offline — the studio keeps working and re-syncs when Convex returns.
+		try {
+			const object = await getObject(event, stateKey(user.workspaceKey));
+			const state = JSON.parse(await new Response(object.body).text()) as AppState;
+			return json({
+				mode: 'live',
+				state,
+				workspaceKey: user.workspaceKey,
+				source: 'r2-fallback',
+				storage: 'r2',
+				authenticated: true,
+				warning: error instanceof Error ? error.message : 'live index unavailable'
+			});
+		} catch {
+			return json(
+				{
+					mode: 'offline',
+					state: null,
+					error: error instanceof Error ? error.message : 'Live state unavailable',
+					authenticated: true
+				},
+				{ status: 200 }
+			);
+		}
 	}
 };
 

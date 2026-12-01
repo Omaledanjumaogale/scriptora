@@ -2,40 +2,71 @@
 import { studio } from '$lib/store.svelte';
 import { goto } from '$app/navigation';
 import { STAGES } from '$lib/engine';
+import { BOOK_PRICE_KOBO, nairaKobo } from '$lib/money';
 import BookCover from '$lib/components/BookCover.svelte';
 import Progress from '$lib/components/Progress.svelte';
 import Donut from '$lib/components/Donut.svelte';
 import Icon from '$lib/components/Icon.svelte';
 import Avatar from '$lib/components/Avatar.svelte';
-import Sparkline from '$lib/components/Sparkline.svelte';
 import PageHeader from '$lib/components/PageHeader.svelte';
 
-const flagship = $derived(studio.books.find((b) => b.id === 'book-cartographer') ?? studio.books[0]);
+const firstName = $derived(studio.user?.name?.split(' ')[0] ?? 'Author');
+const greeting = $derived(new Date().getHours() < 12 ? 'Good morning' : new Date().getHours() < 17 ? 'Good afternoon' : 'Good evening');
+const flagship = $derived(studio.books[0]);
 const active = $derived(studio.books.filter((b) => b.status === 'active'));
 const live = $derived(studio.liveRuns);
-const nextStage = $derived(flagship ? STAGES.find((s) => s.key === flagship.stage) : undefined);
+const awaiting = $derived(studio.runs.filter((r) => r.status === 'paused'));
+const unlocked = $derived(flagship ? studio.isEntitled(flagship.id) : false);
+const price = nairaKobo(BOOK_PRICE_KOBO);
+const drafted = $derived(flagship ? flagship.chapters.filter((c) => c.content.trim()).length : 0);
+
+const summary = $derived.by(() => {
+	if (!studio.books.length) return 'Your studio is ready. Create your first book and the pipeline will take it from brief to a publishable e-book.';
+	const drafting = studio.books.filter((b) => b.stage === 'drafting').length;
+	const editing = studio.books.filter((b) => b.stage === 'editing' || b.stage === 'design').length;
+	const parts = [
+		drafting ? `${drafting} drafting` : '',
+		editing ? `${editing} in editing` : '',
+		awaiting.length ? `${awaiting.length} run${awaiting.length === 1 ? '' : 's'} awaiting your decision` : ''
+	].filter(Boolean);
+	return parts.length ? `${studio.books.length} book${studio.books.length === 1 ? '' : 's'} in the studio · ${parts.join(' · ')}.` : `${studio.books.length} book${studio.books.length === 1 ? '' : 's'} in the studio. Everything is moving without you.`;
+});
 
 const stats = $derived([
-	{ label: 'Books in production', value: String(active.length), note: `${studio.books.length} total in library`, icon: 'book', spark: [2, 3, 2, 4, 3, 5, 4] },
-	{ label: 'Words under management', value: studio.totalWords.toLocaleString(), note: '+12,480 this week', icon: 'feather', spark: [28, 32, 30, 41, 38, 47, 52] },
-	{ label: 'Agent runs', value: String(studio.runs.length), note: `${live.length} live · ${studio.runs.filter((r) => r.status === 'paused').length} awaiting review`, icon: 'studio', spark: [1, 2, 2, 3, 4, 3, 5] },
-	{ label: 'Avg. quality', value: String(Math.round(studio.books.reduce((s, b) => s + b.quality, 0) / Math.max(1, studio.books.length))), note: 'Canon + editorial score', icon: 'target', spark: [82, 84, 86, 85, 88, 90, 91] }
+	{ label: 'Books in production', value: String(active.length), note: `${studio.books.length} total in library`, icon: 'book' },
+	{ label: 'Words under management', value: studio.totalWords.toLocaleString(), note: flagship ? `${drafted}/${flagship.chapters.length} chapters drafted in ${flagship.title}` : 'No manuscript yet', icon: 'feather' },
+	{ label: 'Agent runs', value: String(studio.runs.length), note: `${live.length} live · ${awaiting.length} awaiting review`, icon: 'studio' },
+	{ label: 'Avg. quality', value: String(Math.round(studio.books.reduce((s, b) => s + b.quality, 0) / Math.max(1, studio.books.length))), note: 'Canon + editorial score', icon: 'target' }
 ]);
 
-const recent = $derived(studio.books.filter((b) => b.id !== flagship?.id).slice(0, 3));
+const recent = $derived(studio.books.slice(0, 3));
+const specialists = $derived.by(() => {
+	const roster = [
+		{ name: 'Drafting agent', model: 'studio-prose-1', pipeline: 'Draft' },
+		{ name: 'Continuity auditor', model: 'studio-editor-1', pipeline: 'Audit' },
+		{ name: 'Research agent', model: 'studio-research-1', pipeline: 'Research' },
+		{ name: 'Cover designer', model: 'studio-design-1', pipeline: 'Cover' }
+	];
+	return roster.map((agent) => {
+		const run = studio.runs.find((r) => r.pipeline.toLowerCase().includes(agent.pipeline.toLowerCase()));
+		return {
+			...agent,
+			state: run?.status === 'running' ? 'running' : run?.status === 'complete' ? 'done' : 'idle',
+			note: run ? `${run.status} · ${run.bookTitle}` : 'Ready'
+		};
+	});
+});
 
-function stageIndex(stage: string) {
-	return STAGES.findIndex((s) => s.key === stage);
-}
+const stageIndex = (stage: string) => STAGES.findIndex((s) => s.key === stage);
 </script>
 
 <svelte:head><title>Overview — Scriptora</title></svelte:head>
 
 <div class="fade-in">
 	<PageHeader
-		eyebrow={`${new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' })} · ${studio.state.workspace.name}`}
-		title="Good morning, {studio.user?.name?.split(' ')[0] ?? 'Author'}."
-		description="One book is in editing, one is drafting, and a series blueprint is waiting for approval. The studio is quiet — for now."
+		eyebrow={`${new Date().toLocaleDateString('en-NG', { weekday: 'long', month: 'long', day: 'numeric' })} · ${studio.state.workspace.name}`}
+		title="{greeting}, {firstName}."
+		description={summary}
 	>
 		<button class="btn btn-secondary" onclick={() => goto('/app/studio')}><Icon name="studio" size={14} /> Agent Studio</button>
 		<button class="btn btn-primary" onclick={() => goto('/app/library?new=1')}><Icon name="plus" size={14} /> New book</button>
@@ -47,30 +78,29 @@ function stageIndex(stage: string) {
 			<div class="card card-hover p-4">
 				<div class="flex items-start justify-between">
 					<span class="flex h-8 w-8 items-center justify-center rounded-lg border border-line bg-white/[0.03] text-gold"><Icon name={s.icon} size={15} /></span>
-					<Sparkline data={s.spark} width={64} height={26} />
+					<Icon name="arrow-right" size={13} class="text-faint" />
 				</div>
 				<p class="mt-4 font-display text-[26px] leading-none text-ink">{s.value}</p>
 				<p class="mt-1.5 text-[11px] text-muted">{s.label}</p>
-				<p class="mt-0.5 text-[10px] text-faint">{s.note}</p>
+				<p class="mt-0.5 truncate text-[10px] text-faint">{s.note}</p>
 			</div>
 		{/each}
 	</div>
 
 	<div class="mt-5 grid gap-5 xl:grid-cols-[1.45fr_.85fr]">
-		<!-- continue card -->
 		{#if flagship}
 			<div class="card relative overflow-hidden">
 				<div class="pointer-events-none absolute right-0 top-0 h-[240px] w-[300px] rounded-full bg-gold/[0.05] blur-[80px]"></div>
-				<div class="relative p-6">
-					<div class="flex items-center justify-between">
+				<div class="relative p-5 sm:p-6">
+					<div class="flex items-center justify-between gap-2">
 						<p class="eyebrow">Continue where you left off</p>
-						<span class="chip chip-gold">{flagship.stage}</span>
+						<span class="chip chip-gold capitalize">{flagship.stage}</span>
 					</div>
 					<div class="mt-5 flex flex-col gap-6 sm:flex-row">
-						<BookCover book={flagship} size="md" class="shadow-2xl" />
+						<div class="mx-auto w-[128px] shrink-0 sm:mx-0 sm:w-[140px]"><BookCover book={flagship} size="md" class="shadow-2xl" /></div>
 						<div class="min-w-0 flex-1">
-							<h2 class="font-display text-[26px] leading-tight text-ink">{flagship.title}</h2>
-							<p class="mt-1 text-[11.5px] text-faint">{flagship.subtitle}</p>
+							<h2 class="font-display text-[24px] leading-tight text-ink sm:text-[26px]">{flagship.title}</h2>
+							<p class="mt-1 line-clamp-2 text-[11.5px] text-faint">{flagship.subtitle || flagship.genre}</p>
 							<div class="mt-4 grid grid-cols-3 gap-3">
 								<div>
 									<p class="text-[9px] uppercase tracking-[0.12em] text-faint">Draft</p>
@@ -78,34 +108,34 @@ function stageIndex(stage: string) {
 								</div>
 								<div>
 									<p class="text-[9px] uppercase tracking-[0.12em] text-faint">Chapters</p>
-									<p class="mono mt-1 text-[13px] text-ink">{flagship.chapters.filter((c) => c.content).length}<span class="text-faint"> / {flagship.chapters.length}</span></p>
+									<p class="mono mt-1 text-[13px] text-ink">{drafted}<span class="text-faint"> / {flagship.chapters.length}</span></p>
 								</div>
 								<div>
 									<p class="text-[9px] uppercase tracking-[0.12em] text-faint">Quality</p>
 									<p class="mono mt-1 text-[13px] text-teal">{flagship.quality}<span class="text-faint"> / 100</span></p>
 								</div>
 							</div>
-							<div class="mt-4">
-								<Progress value={flagship.progress} showLabel />
+							<div class="mt-4"><Progress value={flagship.progress} showLabel /></div>
+							<div class="mt-4 flex items-start gap-2 rounded-lg border px-3 py-2.5 {unlocked ? 'border-teal/20 bg-teal/[0.06]' : 'border-gold/20 bg-gold/[0.06]'}">
+								<Icon name={unlocked ? 'check-circle' : 'lock'} size={14} class="mt-0.5 shrink-0 {unlocked ? 'text-teal' : 'text-gold'}" />
+								<p class="text-[10.5px] leading-snug {unlocked ? 'text-teal/90' : 'text-gold/90'}">
+									{#if unlocked}Unlocked — the full manuscript and every download format {price} bought are available.
+									{:else}The first 3 pages are free. Unlock the full e-book for {price} from your E-WIN wallet.{/if}
+								</p>
 							</div>
-							<div class="mt-4 flex items-center gap-2 rounded-lg border border-warning/20 bg-warning/[0.06] px-3 py-2.5">
-								<Icon name="alert-triangle" size={14} class="shrink-0 text-warning" />
-								<p class="text-[10.5px] leading-snug text-warning/90">1 high-severity continuity finding in Ch 9 needs your decision.</p>
-							</div>
-							<div class="mt-5 flex flex-wrap gap-2">
+							<div class="mt-4 flex flex-wrap gap-2">
 								<button class="btn btn-primary" onclick={() => goto(`/app/books/${flagship.id}`)}>Open book <Icon name="arrow-right" size={14} /></button>
-								<button class="btn btn-secondary" onclick={() => goto(`/app/books/${flagship.id}/chapters`)}>Review chapters</button>
+								<button class="btn btn-secondary" onclick={() => goto(`/app/books/${flagship.id}/read`)}><Icon name="book-open" size={14} /> Read</button>
 							</div>
 						</div>
 					</div>
 
-					<!-- stage tracker -->
 					<div class="mt-7 border-t border-line pt-5">
-						<div class="flex items-center justify-between">
+						<div class="flex flex-wrap items-center justify-between gap-2">
 							<p class="text-[10px] uppercase tracking-[0.12em] text-faint">Production stage</p>
-							<p class="text-[10px] text-muted">{nextStage?.label} — {nextStage?.hint}</p>
+							<p class="text-[10px] text-muted">{STAGES.find((s) => s.key === flagship.stage)?.hint}</p>
 						</div>
-						<div class="mt-3 flex items-center">
+						<div class="mt-3 flex items-center overflow-x-auto pb-1">
 							{#each STAGES as s, i}
 								{@const done = i < stageIndex(flagship.stage)}
 								{@const current = i === stageIndex(flagship.stage)}
@@ -114,28 +144,43 @@ function stageIndex(stage: string) {
 										<span class="flex h-6 w-6 items-center justify-center rounded-full border text-[9px] {done ? 'border-teal/40 bg-teal/15 text-teal' : current ? 'border-gold/60 bg-gold/15 text-gold' : 'border-line text-faint'}">
 											{#if done}<Icon name="check" size={10} />{:else}{i + 1}{/if}
 										</span>
-										<span class="hidden text-[8.5px] uppercase tracking-[0.08em] {current ? 'text-gold' : done ? 'text-muted' : 'text-faint'} sm:block">{s.label}</span>
+										<span class="hidden whitespace-nowrap text-[8.5px] uppercase tracking-[0.08em] {current ? 'text-gold' : done ? 'text-muted' : 'text-faint'} sm:block">{s.label}</span>
 									</div>
-									{#if i < STAGES.length - 1}
-										<span class="mx-1 mb-4 h-px flex-1 {done ? 'bg-teal/35' : 'bg-line'}"></span>
-									{/if}
+									{#if i < STAGES.length - 1}<span class="mx-1 mb-4 h-px flex-1 {done ? 'bg-teal/35' : 'bg-line'}"></span>{/if}
 								</div>
 							{/each}
 						</div>
 					</div>
 				</div>
 			</div>
+		{:else}
+			<div class="card relative overflow-hidden p-6 sm:p-8">
+				<div class="pointer-events-none absolute -right-16 -top-16 h-[260px] w-[260px] rounded-full bg-gold/[0.08] blur-[80px]"></div>
+				<div class="relative">
+					<span class="flex h-11 w-11 items-center justify-center rounded-xl border border-gold/25 bg-gold/10 text-gold"><Icon name="feather" size={20} /></span>
+					<h2 class="mt-4 font-display text-[26px] leading-tight text-ink">Your studio is empty — in the best way.</h2>
+					<p class="mt-2 max-w-[52ch] text-[12px] leading-relaxed text-muted">Bring a brief. The pipeline builds the blueprint, drafts every chapter, audits continuity and designs the cover. You only pay when you unlock the finished book.</p>
+					<div class="mt-5 grid gap-2 sm:grid-cols-3">
+						{#each [['1', 'Brief', 'Title, audience, angle'], ['2', 'Draft', 'Agents write the manuscript'], ['3', 'Unlock', `₦5,000 · full e-book`]] as [n, label, note]}
+							<div class="rounded-lg border border-line bg-white/[0.02] p-3">
+								<span class="mono text-[9px] text-gold">{n}</span>
+								<p class="mt-1 text-[11.5px] text-ink">{label}</p>
+								<p class="text-[9.5px] text-faint">{note}</p>
+							</div>
+						{/each}
+					</div>
+					<button class="btn btn-primary mt-5" onclick={() => goto('/app/library?new=1')}><Icon name="plus" size={14} /> Create your first book</button>
+				</div>
+			</div>
 		{/if}
 
-		<!-- right column -->
 		<div class="min-w-0 space-y-5">
-			<!-- queue -->
 			<div class="card">
 				<div class="flex items-center justify-between border-b border-line px-4 py-3">
 					<h3 class="text-[12px] font-semibold text-ink">Studio queue</h3>
 					<button class="text-[10.5px] text-gold hover:underline" onclick={() => goto('/app/studio')}>View all</button>
 				</div>
-				<div>
+				{#if studio.runs.length}
 					{#each studio.runs.slice(0, 3) as run}
 						<button class="flex w-full gap-3 border-b border-line px-4 py-3 text-left last:border-0 hover:bg-white/[0.02]" onclick={() => goto('/app/studio')}>
 							<span class="relative mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-md {run.status === 'complete' ? 'bg-teal/10 text-teal' : run.status === 'paused' ? 'bg-warning/10 text-warning' : 'bg-gold/10 text-gold'}">
@@ -144,53 +189,69 @@ function stageIndex(stage: string) {
 							<span class="min-w-0 flex-1">
 								<span class="block truncate text-[11.5px] text-ink">{run.pipeline}</span>
 								<span class="mt-0.5 block truncate text-[10px] text-faint">{run.bookTitle}</span>
-								{#if run.status === 'running'}
-									<Progress value={run.progress} height={3} class="mt-2" />
-								{/if}
+								{#if run.status === 'running'}<Progress value={run.progress} height={3} class="mt-2" />{/if}
 							</span>
 							<span class="shrink-0 text-[9.5px] capitalize {run.status === 'paused' ? 'text-warning' : run.status === 'complete' ? 'text-teal' : 'text-gold'}">{run.status}</span>
 						</button>
 					{/each}
-				</div>
+				{:else}
+					<div class="px-4 py-7 text-center">
+						<p class="text-[11px] text-muted">No agent runs yet.</p>
+						<button class="btn btn-secondary btn-sm mt-3" onclick={() => goto('/app/studio')}>Open Agent Studio</button>
+					</div>
+				{/if}
 			</div>
 
-			<!-- activity -->
 			<div class="card">
 				<div class="flex items-center justify-between border-b border-line px-4 py-3">
 					<h3 class="text-[12px] font-semibold text-ink">Recent activity</h3>
 					<span class="text-[10px] text-faint">Live</span>
 				</div>
-				<div class="px-4 py-2">
-					{#each studio.activity.slice(0, 5) as item}
-						<div class="flex gap-3 py-2.5">
-							<span class="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-gold/60"></span>
-							<div class="min-w-0">
-								<p class="truncate text-[11.5px] text-ink">{item.title}</p>
-								<p class="mt-0.5 line-clamp-2 text-[10px] leading-relaxed text-faint">{item.detail}</p>
+				{#if studio.activity.length}
+					<div class="px-4 py-2">
+						{#each studio.activity.slice(0, 5) as item}
+							<div class="flex gap-3 py-2.5">
+								<span class="mt-1 h-1.5 w-1.5 shrink-0 rounded-full bg-gold/60"></span>
+								<div class="min-w-0">
+									<p class="truncate text-[11.5px] text-ink">{item.title}</p>
+									<p class="mt-0.5 line-clamp-2 text-[10px] leading-relaxed text-faint">{item.detail}</p>
+								</div>
 							</div>
-						</div>
-					{/each}
-				</div>
+						{/each}
+					</div>
+				{:else}
+					<p class="px-4 py-7 text-center text-[10.5px] text-faint">Activity appears here as your agents work.</p>
+				{/if}
 			</div>
 
-			<!-- team -->
 			<div class="card p-4">
 				<div class="flex items-center justify-between">
-					<h3 class="text-[12px] font-semibold text-ink">In the studio</h3>
-					<button class="text-[10.5px] text-gold hover:underline" onclick={() => goto('/app/settings')}>Invite</button>
+					<h3 class="text-[12px] font-semibold text-ink">Your E-WIN network</h3>
+					<button class="text-[10.5px] text-gold hover:underline" onclick={() => goto('/app/settings')}>Manage</button>
 				</div>
-				<div class="mt-3 flex items-center -space-x-2">
-					<Avatar name="Amara Venn" initials="AV" hue={38} size={30} />
-					<Avatar name="Nadia Okoro" initials="NO" hue={168} size={30} />
-					<Avatar name="Jonah Hale" initials="JH" hue={262} size={30} />
-					<span class="flex h-[30px] w-[30px] items-center justify-center rounded-full border border-line bg-panel-3 text-[9px] text-faint">+2</span>
+				<div class="mt-3 flex items-center gap-3">
+					<Avatar name={studio.user?.name} initials={studio.user?.initials} hue={studio.user?.avatarHue} size={34} />
+					<div class="min-w-0 flex-1">
+						<p class="truncate text-[11.5px] text-ink">{studio.user?.name}</p>
+						<p class="mono truncate text-[9.5px] text-faint">{studio.referral.ewinUserId || studio.session?.workspaceKey || 'Local workspace'}</p>
+					</div>
+					<span class="chip chip-gold">{studio.referral.code || 'no code'}</span>
 				</div>
-				<p class="mt-3 text-[10.5px] leading-relaxed text-faint">Nadia is editing Ch 9. Jonah is reviewing the cover package.</p>
+				<div class="mt-3 grid grid-cols-2 gap-2 text-center">
+					<div class="rounded-lg border border-line bg-white/[0.02] px-2 py-2">
+						<p class="font-display text-[16px] text-ink">{studio.referral.downline.length}</p>
+						<p class="text-[9px] text-faint">Downline</p>
+					</div>
+					<div class="rounded-lg border border-line bg-white/[0.02] px-2 py-2">
+						<p class="font-display text-[16px] text-gold">{nairaKobo(studio.referral.earnedKobo)}</p>
+						<p class="text-[9px] text-faint">Earned · 25%</p>
+					</div>
+				</div>
+				<p class="mt-2.5 text-[9.5px] leading-relaxed text-faint">Every ₦5,000 book your downline unlocks credits ₦1,250 to your central wallet — automatically.</p>
 			</div>
 		</div>
 	</div>
 
-	<!-- books row -->
 	<div class="mt-8">
 		<div class="mb-3 flex items-center justify-between">
 			<h2 class="font-display text-[20px] text-ink">In production</h2>
@@ -199,20 +260,16 @@ function stageIndex(stage: string) {
 		<div class="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
 			{#each recent as book}
 				<button class="card card-hover flex gap-4 p-4 text-left" onclick={() => goto(`/app/books/${book.id}`)}>
-					<BookCover book={book} size="sm" />
+					<div class="w-[62px] shrink-0"><BookCover book={book} size="sm" /></div>
 					<div class="min-w-0 flex-1">
 						<div class="flex items-start justify-between gap-2">
-							<h3 class="font-display text-[15px] leading-snug text-ink">{book.title}</h3>
+							<h3 class="line-clamp-2 font-display text-[15px] leading-snug text-ink">{book.title}</h3>
 							<Icon name="chevron-right" size={14} class="mt-1 shrink-0 text-faint" />
 						</div>
-						<p class="mt-0.5 text-[10px] text-faint">{book.genre}</p>
-						<div class="mt-3">
-							<Progress value={book.progress} height={4} showLabel />
-						</div>
+						<p class="mt-0.5 truncate text-[10px] text-faint">{book.genre}</p>
+						<div class="mt-3"><Progress value={book.progress} height={4} showLabel /></div>
 						<div class="mt-2 flex items-center gap-3 text-[9.5px] text-faint">
-							<span class="mono">{book.wordCount.toLocaleString()}w</span>
-							<span>·</span>
-							<span class="capitalize">{book.stage}</span>
+							<span class="mono">{book.wordCount.toLocaleString()}w</span><span>·</span><span class="capitalize">{book.stage}</span>
 						</div>
 					</div>
 				</button>
@@ -225,7 +282,6 @@ function stageIndex(stage: string) {
 		</div>
 	</div>
 
-	<!-- specialist strip -->
 	<div class="mt-8 grid gap-5 lg:grid-cols-[1fr_320px]">
 		<div class="card p-5">
 			<div class="flex items-center justify-between">
@@ -236,28 +292,32 @@ function stageIndex(stage: string) {
 				<button class="btn btn-secondary btn-sm" onclick={() => goto('/app/studio')}>Pipelines <Icon name="arrow-right" size={12} /></button>
 			</div>
 			<div class="mt-4 grid gap-2 sm:grid-cols-2">
-				{#each [['Drafting Agent', 'studio-prose-1', 'running', 'Ch 10 · The Quiet Part'], ['Continuity Auditor', 'studio-editor-1', 'done', '3 findings this pass'], ['Research Agent', 'studio-research-1', 'done', '12 sources indexed'], ['Cover Designer', 'studio-design-1', 'idle', 'Midnight / rings selected']] as [name, model, state, note]}
+				{#each specialists as agent}
 					<div class="flex items-center gap-3 rounded-lg border border-line bg-white/[0.02] px-3 py-2.5">
-						<span class="h-1.5 w-1.5 shrink-0 rounded-full {state === 'running' ? 'bg-gold pulse-dot' : state === 'done' ? 'bg-teal' : 'bg-faint'}"></span>
+						<span class="h-1.5 w-1.5 shrink-0 rounded-full {agent.state === 'running' ? 'bg-gold pulse-dot' : agent.state === 'done' ? 'bg-teal' : 'bg-faint'}"></span>
 						<div class="min-w-0 flex-1">
-							<p class="truncate text-[11.5px] text-ink">{name}</p>
-							<p class="truncate text-[9.5px] text-faint">{note}</p>
+							<p class="truncate text-[11.5px] text-ink">{agent.name}</p>
+							<p class="truncate text-[9.5px] text-faint">{agent.note}</p>
 						</div>
-						<span class="mono hidden text-[8.5px] text-faint sm:block">{model}</span>
+						<span class="mono hidden text-[8.5px] text-faint sm:block">{agent.model}</span>
 					</div>
 				{/each}
 			</div>
 		</div>
 		<div class="card flex items-center gap-5 p-5">
-			<Donut value={flagship?.quality ?? 90} size={84} label="Quality" />
-			<div>
+			<Donut value={flagship?.quality ?? 0} size={84} label="Quality" />
+			<div class="min-w-0">
 				<h3 class="text-[12px] font-semibold text-ink">Editorial health</h3>
-				<p class="mt-1 text-[10.5px] leading-relaxed text-muted">Voice integrity, continuity and pacing across all active manuscripts.</p>
-				<div class="mt-2 space-y-1 text-[10px]">
-					<p class="flex justify-between"><span class="text-faint">Voice</span><span class="text-teal">94%</span></p>
-					<p class="flex justify-between"><span class="text-faint">Continuity</span><span class="text-warning">3 open</span></p>
-					<p class="flex justify-between"><span class="text-faint">Pacing</span><span class="text-ink">Balanced</span></p>
-				</div>
+				{#if flagship}
+					<p class="mt-1 text-[10.5px] leading-relaxed text-muted">Voice integrity, continuity and pacing for {flagship.title}.</p>
+					<div class="mt-2 space-y-1 text-[10px]">
+						<p class="flex justify-between gap-2"><span class="text-faint">Chapters</span><span class="text-ink">{drafted}/{flagship.chapters.length}</span></p>
+						<p class="flex justify-between gap-2"><span class="text-faint">Words</span><span class="text-ink">{flagship.wordCount.toLocaleString()}</span></p>
+						<p class="flex justify-between gap-2"><span class="text-faint">Status</span><span class={unlocked ? 'text-teal' : 'text-gold'}>{unlocked ? 'Unlocked' : 'Preview'}</span></p>
+					</div>
+				{:else}
+					<p class="mt-1 text-[10.5px] leading-relaxed text-muted">No manuscript analyzed yet. Quality scoring starts with your first draft.</p>
+				{/if}
 			</div>
 		</div>
 	</div>

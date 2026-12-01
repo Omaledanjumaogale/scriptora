@@ -46,7 +46,12 @@ let busy = $state(false);
 let error = $state('');
 let notice = $state('');
 let data = $state<AdminData | null>(null);
-let tab = $state<'workspaces' | 'books' | 'analytics' | 'agents' | 'endpoints'>('workspaces');
+let tab = $state<'workspaces' | 'books' | 'analytics' | 'agents' | 'gurubot' | 'endpoints'>('workspaces');
+let gurubot = $state<{ configured: boolean; baseUrl: string } | null>(null);
+let gurubotPrompt = $state('');
+let gurubotReply = $state('');
+let gurubotBusy = $state(false);
+let decisions = $state<Array<{ id: string; title: string }>>([]);
 
 // Agent fleet — operator roster ported from the former /app/agents dashboard.
 const agents = [
@@ -85,6 +90,7 @@ const integrationMeta: Record<string, { label: string; detail: string }> = {
 	r2: { label: 'R2 assets', detail: 'Covers, exports, manuscripts' },
 	ewin: { label: 'E-WIN hub', detail: 'Ecosystem registration + SSO links' },
 	wallet: { label: 'Central wallet', detail: 'E-WIN payg bridge · heartbeat' },
+	gurubot: { label: 'GuruBot', detail: 'E-WIN Agentic Workspace OS console' },
 	workersAi: { label: 'Cloudflare API', detail: 'Pages + R2 management token' }
 };
 
@@ -102,6 +108,56 @@ const when = (value: unknown) => {
 		? String(value)
 		: date.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 };
+
+$effect(() => {
+	if (tab === 'gurubot') void loadGurubot();
+});
+
+async function loadGurubot() {
+	if (!gurubot) {
+		try {
+			const res = await fetch('/api/admin/gurubot', { credentials: 'same-origin' });
+			if (res.ok) gurubot = (await res.json()) as { configured: boolean; baseUrl: string };
+		} catch {
+			gurubot = { configured: false, baseUrl: SITE.guruBot };
+		}
+	}
+}
+
+async function sendGurubot() {
+	if (!gurubotPrompt.trim()) return;
+	gurubotBusy = true;
+	try {
+		const res = await fetch('/api/admin/gurubot', {
+			method: 'POST',
+			credentials: 'same-origin',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ action: 'message', message: gurubotPrompt.trim() })
+		});
+		const payload = (await res.json()) as { data?: Record<string, unknown>; error?: string };
+		const data = payload.data ?? {};
+		gurubotReply = String(data.reply ?? data.message ?? data.error ?? JSON.stringify(data, null, 2));
+		const list = (data.decisions ?? data.pending ?? []) as Array<{ id?: string; title?: string }>;
+		decisions = Array.isArray(list)
+			? list.filter((d) => d && d.id).map((d) => ({ id: String(d.id), title: String(d.title ?? 'Approval pending') }))
+			: [];
+		gurubotPrompt = '';
+	} catch (error) {
+		gurubotReply = error instanceof Error ? error.message : 'GuruBot relay failed';
+	} finally {
+		gurubotBusy = false;
+	}
+}
+
+async function decideGurubot(id: string, decision: 'approve' | 'reject') {
+	decisions = decisions.filter((d) => d.id !== id);
+	await fetch('/api/admin/gurubot', {
+		method: 'POST',
+		credentials: 'same-origin',
+		headers: { 'Content-Type': 'application/json' },
+		body: JSON.stringify({ action: 'decide', id, decision })
+	});
+}
 
 async function load() {
 	phase = 'loading';
@@ -216,7 +272,16 @@ onMount(load);
 		</a>
 		<span class="chip chip-gold !px-2 !py-0.5 !text-[9px]">SUPER ADMIN</span>
 		<div class="ml-auto flex items-center gap-2">
-			<a class="btn btn-ghost btn-sm hidden sm:inline-flex" href={SITE.ewinHub} target="_blank" rel="noreferrer">
+			<!-- Symmetric switch: the same control exists inside the workspace header. -->
+			<div class="flex items-center rounded-xl border border-line bg-white/[0.03] p-0.5" role="group" aria-label="Switch console">
+				<a class="flex items-center gap-1.5 rounded-[10px] px-2.5 py-1.5 text-[10px] font-medium text-muted transition hover:text-ink sm:px-3" href="/app">
+					<Icon name="home" size={12} /><span class="hidden sm:inline">Workspace</span>
+				</a>
+				<span class="flex items-center gap-1.5 rounded-[10px] bg-gold px-2.5 py-1.5 text-[10px] font-semibold text-[#201607] sm:px-3" aria-current="page">
+					<Icon name="shield" size={12} /><span class="hidden sm:inline">Admin</span>
+				</span>
+			</div>
+			<a class="btn btn-ghost btn-sm hidden lg:inline-flex" href={SITE.ewinHub} target="_blank" rel="noreferrer">
 				<Icon name="arrow-up-right" size={13} /> E-WIN hub
 			</a>
 			{#if phase === 'ready'}
@@ -340,8 +405,8 @@ onMount(load);
 			<section class="card mt-4 overflow-hidden">
 				<div class="flex flex-wrap items-center gap-2 border-b border-line px-4 py-3">
 					<h2 class="font-display text-[19px]">Live data</h2>
-					<div class="ml-auto flex gap-1 rounded-lg border border-line p-0.5">
-						{#each [['workspaces', 'Workspaces'], ['books', 'Books'], ['analytics', 'Analytics'], ['agents', 'Agents'], ['endpoints', 'Runtime']] as [id, label]}
+					<div class="ml-auto flex max-w-full gap-1 overflow-x-auto rounded-lg border border-line p-0.5 scrollbar-none">
+						{#each [['workspaces', 'Workspaces'], ['books', 'Books'], ['analytics', 'Analytics'], ['agents', 'Agents'], ['gurubot', 'GuruBot'], ['endpoints', 'Runtime']] as [id, label]}
 							<button
 								class="rounded-md px-2.5 py-1 text-[10.5px] transition {tab === id ? 'bg-white/[0.07] text-ink' : 'text-faint hover:text-muted'}"
 								onclick={() => (tab = id as typeof tab)}
@@ -495,6 +560,55 @@ onMount(load);
 								</tbody>
 							</table>
 						</div>
+					</div>
+				{:else if tab === 'gurubot'}
+					<div class="p-5">
+						<div class="flex flex-wrap items-start justify-between gap-3">
+							<div>
+								<h3 class="font-display text-[18px]">GuruBot · E-WIN Workspace OS</h3>
+								<p class="mt-0.5 max-w-[64ch] text-[11px] leading-relaxed text-faint">The ecosystem's agentic operating system. Messages here reach the same operator console your users hand off to, with the platform service credential — never a browser token.</p>
+							</div>
+							<span class="chip {gurubot?.configured ? 'chip-teal' : 'chip-gold'} !text-[9px]">{gurubot?.configured ? 'configured' : 'token missing'}</span>
+						</div>
+
+						{#if gurubot && !gurubot.configured}
+							<div class="mt-4 rounded-lg border border-warning/25 bg-warning/[0.06] px-4 py-3 text-[11px] leading-relaxed text-warning/90">
+								Set <span class="mono">GURUBOT_CONSOLE_TOKEN</span> (and optionally <span class="mono">GURUBOT_CONSOLE_URL</span>, default <span class="mono">{gurubot.baseUrl || SITE.guruBot}</span>) in the Pages environment. The relay is already wired; the console activates as soon as the token lands.
+							</div>
+						{/if}
+
+						<div class="mt-4 grid gap-4 lg:grid-cols-2">
+							<div>
+								<label class="label" for="gb-msg">Message the workspace agent</label>
+								<textarea id="gb-msg" class="input min-h-[96px] resize-y" placeholder="Summarise today's publishing queue, or ask for the next best action…" bind:value={gurubotPrompt}></textarea>
+								<div class="mt-2 flex flex-wrap gap-2">
+									<button class="btn btn-primary btn-sm" onclick={sendGurubot} disabled={gurubotBusy || !gurubotPrompt.trim()}>
+										{#if gurubotBusy}<Icon name="loader" size={12} class="animate-spin" /> Sending…{:else}<Icon name="send" size={12} /> Send to GuruBot{/if}
+									</button>
+									<a class="btn btn-secondary btn-sm" href={SITE.guruBot} target="_blank" rel="noreferrer"><Icon name="arrow-up-right" size={12} /> Open console</a>
+								</div>
+								<p class="mt-2 text-[9.5px] leading-relaxed text-faint">Relay endpoint <span class="mono">{gurubot?.baseUrl ?? SITE.guruBot}/api/agent-console</span> · actions <span class="mono">message</span>, <span class="mono">decide</span>.</p>
+							</div>
+							<div class="min-w-0 rounded-lg border border-line bg-canvas/50 p-3">
+								<p class="text-[9px] uppercase tracking-[0.12em] text-faint">Agent reply</p>
+								<pre class="mt-1.5 max-h-[220px] overflow-auto whitespace-pre-wrap break-words text-[10.5px] leading-relaxed text-muted">{gurubotReply || 'No messages yet. Send a prompt to open the thread.'}</pre>
+							</div>
+						</div>
+
+						{#if decisions.length}
+							<div class="mt-4 rounded-lg border border-gold/25 bg-gold/[0.05] p-4">
+								<p class="text-[10px] uppercase tracking-[0.12em] text-gold">Pending decisions</p>
+								<div class="mt-2 space-y-2">
+									{#each decisions as decision}
+										<div class="flex flex-wrap items-center gap-2 rounded-md border border-line bg-panel px-3 py-2">
+											<span class="min-w-0 flex-1 truncate text-[11px] text-ink">{decision.title}</span>
+											<button class="btn btn-primary btn-sm" onclick={() => decideGurubot(decision.id, 'approve')}>Approve</button>
+											<button class="btn btn-secondary btn-sm" onclick={() => decideGurubot(decision.id, 'reject')}>Reject</button>
+										</div>
+									{/each}
+								</div>
+							</div>
+						{/if}
 					</div>
 				{:else if tab === 'endpoints'}
 					<div class="border-b border-line p-4">

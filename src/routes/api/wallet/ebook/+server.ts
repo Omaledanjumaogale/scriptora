@@ -2,6 +2,8 @@ import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { readUser } from '$lib/server/session';
 import { EBOOK_EXPORT_ACTION, walletConfigured, walletRequest } from '$lib/server/wallet';
+import { writePurchaseReceipt } from '$lib/server/purchases';
+import { BOOK_PRICE_KOBO } from '$lib/money';
 
 type Body = {
 	phase?: 'quote' | 'hold' | 'release' | 'refund';
@@ -11,6 +13,18 @@ type Body = {
 	quoteId?: string;
 };
 
+/** Deployment-level payment capability, used by the paywall UI. */
+export const GET: RequestHandler = async (event) => {
+	const user = await readUser(event);
+	return json({
+		configured: walletConfigured(event),
+		priceKobo: BOOK_PRICE_KOBO,
+		currency: 'NGN',
+		authenticated: Boolean(user),
+		actionKey: EBOOK_EXPORT_ACTION
+	});
+};
+
 /**
  * E-WIN central wallet charge for one completed, downloadable e-book (₦5,000
  * = 500,000 kobo, NGN-only). Phases follow the bridge contract:
@@ -18,8 +32,8 @@ type Body = {
  *  quote   → validates the user's central balance and reserves nothing;
  *            returns { quoteId, totalKobo, balanceKobo }
  *  hold    → reserves the quoted amount against the quoteId
- *  release → settles the hold (called after the EPUB/PDF is generated)
- *  refund  → releases the hold back (called if generation failed)
+ *  release → settles the hold (called once the payment is confirmed)
+ *  refund  → releases the hold back (called if unlocking failed)
  *
  * `key` is a client-generated idempotency key (UUID) covering the whole
  * attempt: quote/hold/release/refund keys derive from it, so a retried
@@ -48,13 +62,23 @@ export const POST: RequestHandler = async (event) => {
 		}
 		const result = await walletRequest(event, 'quote', user.email, `quote:${key}`, {
 			actionKey: EBOOK_EXPORT_ACTION,
-			target: body.bookId
+			target: body.bookId,
+			// The catalogue price is fixed in naira; the hub charges exactly this.
+			amountKobo: BOOK_PRICE_KOBO
 		});
 		if (!result.ok) {
 			const message = result.error ?? 'wallet quote failed';
 			return json({ configured: true, ok: false, phase, error: message, insufficient: /balance|insufficient|limit/i.test(message) }, { status: 200 });
 		}
 		const detail = (result.detail ?? {}) as { quoteId?: string; totalKobo?: number; balanceKobo?: number };
+		if (typeof detail.totalKobo === 'number' && detail.totalKobo !== BOOK_PRICE_KOBO) {
+			return json({
+				configured: true,
+				ok: false,
+				phase,
+				error: `wallet catalogue mismatch: quoted ${detail.totalKobo} kobo, expected ${BOOK_PRICE_KOBO} kobo for one e-book`
+			});
+		}
 		return json({
 			configured: true,
 			ok: true,
@@ -68,10 +92,23 @@ export const POST: RequestHandler = async (event) => {
 	if (!body.quoteId || typeof body.quoteId !== 'string' || body.quoteId.length < 8) {
 		return json({ error: 'quoteId required' }, { status: 400 });
 	}
-	const op = phase;
-	const result = await walletRequest(event, op, user.email, `${phase}:${key}`, { quoteId: body.quoteId });
+	const result = await walletRequest(event, phase, user.email, `${phase}:${key}`, { quoteId: body.quoteId });
 	if (!result.ok) {
 		return json({ configured: true, ok: false, phase, error: result.error ?? `wallet ${phase} failed` }, { status: 200 });
 	}
-	return json({ configured: true, ok: true, phase, detail: result.detail });
+	// A settled release is the proof of payment. Persist it so commission
+	// payouts can never be triggered by a client-invented quote id.
+	const receipt = phase === 'release'
+		? await writePurchaseReceipt(event, {
+				quoteId: body.quoteId,
+				bookId: String(body.bookId ?? ''),
+				bookTitle: String(body.bookTitle ?? 'Untitled'),
+				email: user.email,
+				workspaceKey: user.workspaceKey,
+				amountKobo: BOOK_PRICE_KOBO,
+				currency: 'NGN',
+				at: new Date().toISOString()
+			})
+		: null;
+	return json({ configured: true, ok: true, phase, receipt, detail: result.detail });
 };

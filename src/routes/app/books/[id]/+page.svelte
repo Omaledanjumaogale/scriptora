@@ -14,6 +14,7 @@ const id = $derived(page.params.id ?? '');
 const book = $derived(studio.books.find((b) => b.id === id));
 const runs = $derived(studio.runs.filter((r) => r.bookId === id));
 const drafted = $derived(book ? book.chapters.filter((c) => c.content.trim()).length : 0);
+const unlocked = $derived(book ? studio.isEntitled(book.id) : false);
 const stageIdx = $derived(book ? STAGES.findIndex((s) => s.key === book.stage) : 0);
 const nextStage = $derived(book ? STAGES[Math.min(STAGES.length - 1, stageIdx + 1)] : undefined);
 
@@ -43,6 +44,16 @@ function run(kind: string) {
 	<svelte:head><title>{book?.title} — Scriptora</title></svelte:head>
 
 {#if book}
+
+	<div class="mb-4 flex flex-wrap items-center gap-2">
+		<a class="btn btn-secondary btn-sm" href={`/app/books/${book.id}/read`}>
+			<Icon name="book-open" size={13} /> Read {unlocked ? 'full book' : 'first 3 pages'}
+		</a>
+		<a class="btn btn-ghost btn-sm" href={`/app/books/${book.id}/exports`}>
+			<Icon name="download" size={13} /> Exports & unlock
+		</a>
+		{#if !unlocked}<span class="chip chip-gold ml-auto !text-[9px]"><Icon name="lock" size={9} /> ₦5,000 unlocks all six formats</span>{/if}
+	</div>
 
 	<div class="grid min-w-0 gap-5 xl:grid-cols-[1.5fr_.9fr]">
 		<div class="min-w-0 space-y-5">

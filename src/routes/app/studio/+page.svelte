@@ -36,7 +36,7 @@ function launch() {
 			genre,
 			audience,
 			description: brief.trim(),
-			author: studio.user?.name ?? 'Amara Venn',
+			author: studio.user?.name ?? 'Independent author',
 			targetWords,
 			chapters
 		});

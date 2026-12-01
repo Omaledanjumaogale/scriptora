@@ -1,0 +1,26 @@
+name: Production health
+
+on:
+  schedule:
+    - cron: '17 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Probe Scriptora health endpoint
+        run: |
+          set -euo pipefail
+          body="$(curl -fsS --retry 3 --retry-delay 5 --max-time 25 https://scriptora.ewinproject.org/api/health)"
+          echo "$body"
+          echo "$body" | grep -q '"ok":true'
+      - name: Verify the app shell is served
+        run: |
+          set -euo pipefail
+          code="$(curl -s -o /dev/null -w '%{http_code}' --max-time 25 https://scriptora.ewinproject.org/)"
+          echo "GET / -> $code"
+          test "$code" = "200"

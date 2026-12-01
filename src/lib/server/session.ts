@@ -119,9 +119,24 @@ export async function readUser(event: RequestEvent): Promise<SessionUser | null>
 	return payload?.scope === 'user' ? payload : null;
 }
 
+/**
+ * Operator resolution. A password session must still match the currently
+ * configured operator email, and the operator's normal Google/GitHub/hub
+ * sign-in is accepted too — same identity, no second login. Everyone else is
+ * rejected here, so every admin API is gated by this one rule.
+ */
 export async function readAdmin(event: RequestEvent): Promise<AdminSession | null> {
+	const expected = (runtimeEnv(event).SUPER_ADMIN_EMAIL ?? '').trim().toLowerCase();
+	if (!expected) return null;
 	const payload = await verifyToken<AdminSession & { scope?: string }>(event.cookies.get(ADMIN_COOKIE), event);
-	return payload?.scope === 'admin' ? payload : null;
+	if (payload?.scope === 'admin' && payload.email.trim().toLowerCase() === expected) {
+		return { email: payload.email, scope: 'admin' };
+	}
+	const user = await readUser(event);
+	if (user && user.email.trim().toLowerCase() === expected) {
+		return { email: user.email, scope: 'admin' };
+	}
+	return null;
 }
 
 export function clearSessionCookie(event: RequestEvent): void {

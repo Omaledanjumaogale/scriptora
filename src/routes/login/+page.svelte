@@ -7,6 +7,7 @@ import Icon from '$lib/components/Icon.svelte';
 
 let loading = $state(false);
 let error = $state('');
+let invitedBy = $state('');
 
 onMount(() => {
 	studio.init();
@@ -14,6 +15,7 @@ onMount(() => {
 	// are read here in the browser only.
 	const queryError = page.url.searchParams.get('error');
 	if (queryError) error = decodeURIComponent(queryError);
+	invitedBy = (page.url.searchParams.get('ref') ?? '').toUpperCase().slice(0, 24);
 });
 
 function sso(provider: 'Google' | 'GitHub' | 'hub') {
@@ -44,21 +46,21 @@ function sso(provider: 'Google' | 'GitHub' | 'hub') {
 			</a>
 			<div class="max-w-[460px]">
 				<div class="mb-5 flex items-center gap-2 text-[10px] uppercase tracking-[0.16em] text-gold">
-					<span class="h-px w-8 bg-gold/50"></span> Venn & Co. Publishing
+					<span class="h-px w-8 bg-gold/50"></span> E-WIN Project · Publishing
 				</div>
 				<blockquote class="font-display text-[30px] leading-[1.35] text-ink/95">
-					“The first studio I have used where the manuscript, the canon, the cover and the export actually agree with each other.”
+					“One studio where the manuscript, the canon, the cover and the export agree with each other — and the wallet that pays for them is the same wallet across the ecosystem.”
 				</blockquote>
 				<div class="mt-7 flex items-center gap-3">
-					<span class="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-[#3a2c14] to-[#20180b] text-[11px] font-semibold text-gold">AV</span>
+					<span class="flex h-9 w-9 items-center justify-center rounded-full border border-gold/25 bg-gold/10 text-gold"><Icon name="shield" size={16} /></span>
 					<div>
-						<p class="text-[12px] text-ink">Amara Venn</p>
-						<p class="text-[10.5px] text-faint">Author · The Cartographer of Silence</p>
+						<p class="text-[12px] text-ink">E-WIN central identity</p>
+						<p class="text-[10.5px] text-faint">Google · GitHub · hub SSO — one wallet, one ledger</p>
 					</div>
 				</div>
 			</div>
 			<div class="grid grid-cols-3 gap-4 border-t border-line pt-6">
-				{#each [['74%', 'manuscript'], ['91', 'quality score'], ['$5k', 'annual plan']] as [v, l]}
+				{#each [['3', 'free preview pages'], ['₦5,000', 'per complete e-book'], ['12', 'specialist agents']] as [v, l]}
 					<div>
 						<p class="font-display text-[22px] text-ink">{v}</p>
 						<p class="mt-0.5 text-[9.5px] uppercase tracking-[0.12em] text-faint">{l}</p>
@@ -77,9 +79,14 @@ function sso(provider: 'Google' | 'GitHub' | 'hub') {
 			</a>
 			<p class="eyebrow">Workspace access</p>
 			<h1 class="mt-2 font-display text-[32px] leading-tight">Sign in to the studio.</h1>
-			<p class="mt-2 text-[13px] text-muted">Sign in with Google or GitHub to open your live, synchronized publishing workspace.</p>
+			<p class="mt-2 text-[13px] text-muted">Sign in with Google, GitHub or your E-WIN account to open your live, synchronized publishing workspace.</p>
 
-			{#if error}<p class="mb-4 text-[11.5px] text-danger">{error}</p>{/if}
+			{#if invitedBy}
+				<p class="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-gold/25 bg-gold/[0.06] px-2.5 py-1.5 text-[10.5px] text-gold">
+					<Icon name="gift" size={12} /> Invited by <span class="mono">{invitedBy}</span> — linked to your account after sign-in
+				</p>
+			{/if}
+			{#if error}<p class="mt-4 text-[11.5px] text-danger">{error}</p>{/if}
 			<div class="grid gap-2">
 				<button class="btn btn-primary w-full" disabled={loading} onclick={() => sso('Google')}>
 					<svg width="15" height="15" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.5 12.2c0-.8-.1-1.5-.2-2.2H12v4.2h5.9a5 5 0 0 1-2.2 3.3v2.7h3.6c2.1-1.9 3.2-4.8 3.2-8z"/><path fill="#34A853" d="M12 23c2.8 0 5.2-.9 7-2.5l-3.6-2.7c-1 .7-2.2 1.1-3.4 1.1-2.7 0-5-1.8-5.8-4.3H2.5v2.8A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M6.2 14.6a6.6 6.6 0 0 1 0-4.2V7.6H2.5a11 11 0 0 0 0 9.8z"/><path fill="#EA4335" d="M12 5.4c1.5 0 2.9.5 4 1.5l3-3A11 11 0 0 0 2.5 7.6l3.7 2.8C7 7.9 9.3 5.4 12 5.4z"/></svg>

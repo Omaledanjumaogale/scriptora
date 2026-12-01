@@ -31,6 +31,10 @@ onMount(() => {
 });
 
 function accept() {
+	if (expanded) {
+		dismiss();
+		return;
+	}
 	if (deferredPrompt?.prompt) {
 		void deferredPrompt.prompt();
 		deferredPrompt = null;
@@ -47,8 +51,7 @@ function dismiss() {
 
 {#if show}
 	<div
-		class="fixed inset-x-4 bottom-4 z-[70] rounded-xl border border-gold/25 bg-canvas-2/95 p-4 shadow-2xl backdrop-blur-xl sm:mx-auto sm:max-w-[420px]"
-		style="margin-bottom: calc(1rem + env(safe-area-inset-bottom))"
+		class="fixed inset-x-4 bottom-[calc(env(safe-area-inset-bottom)+5.5rem)] z-[70] rounded-xl border border-gold/25 bg-canvas-2/95 p-4 shadow-2xl backdrop-blur-xl sm:bottom-4 sm:mx-auto sm:max-w-[420px] lg:bottom-4"
 		role="dialog"
 		aria-label="Install Scriptora"
 	>

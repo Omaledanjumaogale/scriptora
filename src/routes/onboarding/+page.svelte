@@ -5,7 +5,7 @@ import { BOOK_PRICE_NAIRA } from '$lib/money';
 import Icon from '$lib/components/Icon.svelte';
 
 let step = $state(0);
-let company = $state('Venn & Co. Publishing');
+let company = $state('');
 let email = $state(studio.user?.email ?? 'amara@venn.co');
 let card = $state('4242 4242 4242 4242');
 let activating = $state(false);
@@ -155,7 +155,7 @@ const included = [
 					</div>
 				</div>
 				<div class="card p-5">
-					<p class="text-[10px] uppercase tracking-[0.14em] text-faint">Included in the demo</p>
+					<p class="text-[10px] uppercase tracking-[0.14em] text-faint">Included in your studio</p>
 					<div class="mt-3 space-y-3">
 						{#each [['The Cartographer of Silence', '48,620 words · editing'], ['The Attention Ledger', '4 chapters · drafting'], ['Salt Houses', 'series blueprint'], ['The Long Inventory', 'published']] as [t, d]}
 							<div>

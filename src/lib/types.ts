@@ -241,6 +241,72 @@ export interface Invoice {
 	quoteId?: string;
 }
 
+/** Per-account product preferences, synced with the workspace. */
+export interface Preferences {
+	appearance: {
+		accent: 'gold' | 'teal' | 'violet' | 'rose';
+		density: 'comfortable' | 'compact';
+		/** Root font scale, 0.9 – 1.15. */
+		fontScale: number;
+		motion: 'full' | 'reduced';
+		/** 3D press + glow feedback on controls. */
+		glow: boolean;
+	};
+	reading: {
+		fontSize: number;
+		lineHeight: number;
+		theme: 'paper' | 'ink' | 'sepia';
+	};
+	workflow: {
+		genre: string;
+		audience: string;
+		targetWords: number;
+		chapters: number;
+		autonomy: 'copilot' | 'supervised' | 'autonomous';
+		coverPalette: CoverDesign['palette'];
+		language: string;
+	};
+	notifications: {
+		/** Web push (optional — requires browser permission). */
+		push: boolean;
+		email: boolean;
+		product: boolean;
+	};
+}
+
+/** One paid or granted entitlement to download a completed e-book. */
+export interface Purchase {
+	bookId: string;
+	bookTitle: string;
+	amountKobo: number;
+	currency: 'NGN';
+	at: string;
+	mode: 'wallet' | 'granted';
+	quoteId?: string;
+	/** Set when this purchase generated downline compensation. */
+	commissionKobo?: number;
+}
+
+export interface ReferralProfile {
+	/** The user's identity on the central E-WIN platform. */
+	ewinUserId: string;
+	/** Shareable code; equals the E-WIN user id when linked to the hub. */
+	code: string;
+	referredBy?: string;
+	downline: { id: string; name: string; joinedAt: string; purchases: number; earnedKobo: number }[];
+	commissions: {
+		id: string;
+		from: string;
+		bookTitle: string;
+		amountKobo: number;
+		rate: number;
+		at: string;
+		status: 'credited' | 'pending';
+		creditId?: string;
+	}[];
+	earnedKobo: number;
+}
+
 export interface Workspace {
 	id: string;
 	name: string;
@@ -271,7 +337,13 @@ export interface AppState {
 	createdAt: string;
 	updatedAt?: string;
 	syncKey?: string;
-	source?: 'seed' | 'mock' | 'live' | 'imported';
+	source?: 'seed' | 'mock' | 'live' | 'imported' | 'empty';
+	/** Product preferences (theme, reading, workflow, notifications). */
+	preferences?: Preferences;
+	/** Paid/granted download entitlements, newest first. */
+	purchases?: Purchase[];
+	/** E-WIN downline identity and compensation ledger. */
+	referral?: ReferralProfile;
 }
 
 export interface ConceptInput {

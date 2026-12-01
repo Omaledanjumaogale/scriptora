@@ -380,6 +380,80 @@
 	animation: pulseRing 2.4s ease-out infinite;
 }
 
+/* ---------- Tactile depth: 3D press + glow, tuned for younger users ---------- */
+.btn {
+	position: relative;
+	isolation: isolate;
+}
+.btn:active:not(:disabled) {
+	transform: translateY(1px) scale(0.97);
+	box-shadow:
+		0 0 0 3px color-mix(in srgb, var(--color-gold) 18%, transparent),
+		0 12px 30px -14px rgba(224, 184, 114, 0.75);
+	transition-duration: 60ms;
+}
+.btn-primary:active:not(:disabled) {
+	filter: brightness(0.98);
+}
+[data-glow='off'] .btn:active:not(:disabled) {
+	box-shadow: none;
+}
+
+/* ---------- User preference: density ---------- */
+[data-density='compact'] .nav-link {
+	padding-top: 5px;
+	padding-bottom: 5px;
+}
+[data-density='compact'] .table-row {
+	padding-top: 6px;
+	padding-bottom: 6px;
+}
+
+/* ---------- User preference: motion ---------- */
+[data-motion='reduced'] *,
+[data-motion='reduced'] *::before,
+[data-motion='reduced'] *::after {
+	animation-duration: 0.01ms !important;
+	animation-iteration-count: 1 !important;
+	transition-duration: 0.01ms !important;
+	scroll-behavior: auto !important;
+}
+
+/* ---------- Reader page themes ---------- */
+.reader {
+	--reader-bg: transparent;
+	--reader-ink: var(--color-ink);
+	--reader-soft: var(--color-muted);
+}
+.reader[data-reading-theme='paper'] {
+	--reader-bg: #f7f3ea;
+	--reader-ink: #241f18;
+	--reader-soft: #6b5c47;
+}
+.reader[data-reading-theme='sepia'] {
+	--reader-bg: #efe3cd;
+	--reader-ink: #3a2f21;
+	--reader-soft: #7a6750;
+}
+.reader-surface {
+	background: var(--reader-bg);
+	color: var(--reader-ink);
+	border-radius: 18px;
+}
+.reader-surface .text-ink,
+.reader-surface h1,
+.reader-surface p {
+	color: var(--reader-ink);
+}
+.reader-surface .text-faint,
+.reader-surface .text-muted,
+.reader-surface .eyebrow {
+	color: var(--reader-soft);
+}
+.prose-reader p {
+	text-wrap: pretty;
+}
+
 @media (prefers-reduced-motion: reduce) {
 	*,
 	*::before,

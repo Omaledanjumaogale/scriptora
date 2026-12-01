@@ -1,4 +1,5 @@
 import type { RequestEvent } from '@sveltejs/kit';
+import { runtimeEnv } from './env';
 
 /**
  * E-WIN central wallet adapter (server-only).
@@ -9,15 +10,16 @@ import type { RequestEvent } from '@sveltejs/kit';
  * `X-Ewin-Signature` header. Operations are idempotent — the bridge keys them
  * on (platformId, key) and rejects payload changes for the same key.
  *
- * Scope for Scriptora: the studio bills a flat enterprise subscription, not
- * per-action metering, so the adapter speaks `heartbeat` (platform liveness
- * registration) and `balance` (operator visibility) only. It activates when
+ * Scope for Scriptora: one flat ₦5,000 charge per completed e-book. The
+ * adapter speaks `quote` → `hold` → `release` (and `refund` on failure) for
+ * that unlock, plus `credit` for the 25% referral commission and `heartbeat`
+ * / `balance` for platform liveness. It activates when
  * `EWIN_WALLET_SERVICE_KEY` is set — the per-platform secret the hub issues
  * for `platformId: scriptora` (hub env `EWIN_WALLET_KEY_SCRIPTORA`). Without
  * it, every call returns `{ configured: false }` and nothing is sent.
  */
 
-export type WalletOperation = 'heartbeat' | 'balance' | 'quote' | 'hold' | 'release' | 'refund';
+export type WalletOperation = 'heartbeat' | 'balance' | 'quote' | 'hold' | 'release' | 'refund' | 'credit';
 
 /** Action key Scriptora registers with the hub payg catalogue. */
 export const EBOOK_EXPORT_ACTION = 'ebook.export';
@@ -35,23 +37,12 @@ export function walletConfigured(event: RequestEvent): boolean {
 	return Boolean(env.EWIN_WALLET_URL && env.EWIN_WALLET_SERVICE_KEY && env.EWIN_WALLET_SERVICE_KEY.length >= 32);
 }
 
-function runtimeEnv(event: RequestEvent): Record<string, string | undefined> {
-	const locals = event.locals as { env?: Record<string, string | undefined> };
-	const out: Record<string, string | undefined> = {};
-	const source = (locals.env ?? {}) as Record<string, unknown>;
-	for (const key of ['EWIN_WALLET_URL', 'EWIN_WALLET_SERVICE_KEY', 'EWIN_WALLET_PLATFORM_ID', 'PUBLIC_CONVEX_SITE_URL']) {
-		if (typeof source[key] === 'string') out[key] = source[key] as string;
-		else if (typeof process.env[key] === 'string') out[key] = process.env[key];
-	}
-	return out;
-}
-
 export async function walletRequest(
 	event: RequestEvent,
 	operation: WalletOperation,
 	subject: string,
 	key: string,
-	input: { actionKey?: string; target?: string; quoteId?: string; resultId?: string } = {}
+	input: { actionKey?: string; target?: string; quoteId?: string; resultId?: string; amountKobo?: number } = {}
 ): Promise<WalletResult> {
 	const env = runtimeEnv(event);
 	const serviceKey = env.EWIN_WALLET_SERVICE_KEY;

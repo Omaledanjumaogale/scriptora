@@ -3,7 +3,7 @@ import type { Book, CoverDesign } from '$lib/types';
 
 interface Props {
 	book?: Pick<Book, 'title' | 'subtitle' | 'author' | 'cover'>;
-	cover?: CoverDesign;
+	cover?: Partial<CoverDesign>;
 	title?: string;
 	subtitle?: string;
 	author?: string;

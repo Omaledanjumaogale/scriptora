@@ -5,6 +5,8 @@ import { studio } from '$lib/store.svelte';
 import { BOOK_PRICE_NAIRA, naira } from '$lib/money';
 import Icon from './Icon.svelte';
 import Avatar from './Avatar.svelte';
+import MobileTabBar from './MobileTabBar.svelte';
+import { SITE } from '$lib/config';
 import type { Snippet } from 'svelte';
 
 interface Props {
@@ -23,6 +25,7 @@ const nav = [
 const secondary = $derived([
 	{ href: '/app/billing', label: 'Plan & billing', icon: 'billing' },
 	{ href: '/app/settings', label: 'Settings', icon: 'settings' },
+	{ href: SITE.guruBot, label: 'GuruBot OS', icon: 'sparkles', external: true },
 	// Server-verified in /api/auth/session — never a client-side role check.
 	...(studio.session?.isSuperAdmin ? [{ href: '/admin', label: 'Admin console', icon: 'shield', admin: true }] : [])
 ]);
@@ -37,6 +40,10 @@ function go(href: string) {
 	studio.sidebarOpen = false;
 	notificationsOpen = false;
 	workspaceOpen = false;
+	if (/^https?:\/\//.test(href)) {
+		window.open(href, '_blank', 'noopener,noreferrer');
+		return;
+	}
 	goto(href);
 }
 
@@ -50,7 +57,7 @@ const syncLabel = $derived(
 				? 'Offline'
 				: studio.syncStatus === 'connecting'
 					? 'Connecting'
-					: 'Demo'
+					: 'Local'
 );
 const syncTone = $derived(
 	studio.syncStatus === 'live'
@@ -178,7 +185,7 @@ const syncTone = $derived(
 				<span class="mono">{studio.state.workspace.aiCreditsUsed}/{studio.state.workspace.aiCreditsTotal}</span>
 			</div>
 			<div class="mt-1 h-1 overflow-hidden rounded-full bg-white/10">
-				<div class="h-full rounded-full bg-gold" style="width:{(studio.state.workspace.aiCreditsUsed / studio.state.workspace.aiCreditsTotal) * 100}%"></div>
+				<div class="h-full rounded-full bg-gold" style="width:{studio.state.workspace.aiCreditsTotal ? Math.min(100, (studio.state.workspace.aiCreditsUsed / studio.state.workspace.aiCreditsTotal) * 100) : 0}%"></div>
 			</div>
 		</div>
 
@@ -218,14 +225,26 @@ const syncTone = $derived(
 				<span class="text-muted">{page.url.pathname === '/app' ? 'Overview' : page.url.pathname.split('/').filter(Boolean).slice(1).join(' / ').replace(/-/g, ' ')}</span>
 			</div>
 
-			<button
-				class="ml-auto hidden items-center gap-1.5 rounded-full border border-line bg-white/[0.02] px-2.5 py-1.5 text-[9.5px] uppercase tracking-[0.08em] transition hover:border-line-strong sm:flex"
-				title={studio.syncError || (studio.session ? `Signed in as ${studio.session.email}` : 'Local demo data')}
-				onclick={() => go('/app/settings#integrations')}
-			>
-				<span class="h-1.5 w-1.5 rounded-full {studio.syncStatus === 'live' ? 'bg-teal' : studio.syncStatus === 'offline' ? 'bg-red-400' : 'bg-gold'}"></span>
-				<span class={syncTone}>{syncLabel}</span>
-			</button>
+			{#if studio.session?.isSuperAdmin}
+				<!-- Visible, server-verified switch between the user dashboard and the admin console. -->
+				<div class="ml-auto flex items-center rounded-xl border border-line bg-white/[0.03] p-0.5 md:ml-0" role="group" aria-label="Switch console">
+					<button class="flex items-center gap-1.5 rounded-[10px] bg-gold px-2.5 py-1.5 text-[10px] font-semibold text-[#201607] sm:px-3" aria-current="page">
+						<Icon name="home" size={12} /><span class="hidden sm:inline">Workspace</span>
+					</button>
+					<button class="flex items-center gap-1.5 rounded-[10px] px-2.5 py-1.5 text-[10px] font-medium text-muted transition hover:text-ink sm:px-3" onclick={() => go('/admin')}>
+						<Icon name="shield" size={12} /><span class="hidden sm:inline">Admin</span><span class="chip chip-gold !px-1 !py-0 !text-[7px] sm:hidden">A</span>
+					</button>
+				</div>
+			{:else}
+				<button
+					class="ml-auto hidden items-center gap-1.5 rounded-full border border-line bg-white/[0.02] px-2.5 py-1.5 text-[9.5px] uppercase tracking-[0.08em] transition hover:border-line-strong sm:flex"
+					title={studio.syncError || (studio.session ? `Signed in as ${studio.session.email}` : 'Stored on this device')}
+					onclick={() => go('/app/settings')}
+				>
+					<span class="h-1.5 w-1.5 rounded-full {studio.syncStatus === 'live' ? 'bg-teal' : studio.syncStatus === 'offline' ? 'bg-red-400' : 'bg-gold'}"></span>
+					<span class={syncTone}>{syncLabel}</span>
+				</button>
+			{/if}
 
 			<button
 				class="flex h-9 w-full max-w-[300px] items-center gap-2 rounded-lg border border-line bg-white/[0.025] px-3 text-[12px] text-faint transition hover:border-line-strong sm:ml-2"
@@ -275,8 +294,10 @@ const syncTone = $derived(
 			</button>
 		</header>
 
-		<main class="relative mx-auto max-w-[1320px] px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+		<main class="relative mx-auto max-w-[1320px] px-4 pb-[calc(env(safe-area-inset-bottom)+5.75rem)] pt-6 sm:px-6 lg:px-8 lg:pb-10 lg:pt-8">
 			{@render children()}
 		</main>
 	</div>
+
+	<MobileTabBar />
 </div>

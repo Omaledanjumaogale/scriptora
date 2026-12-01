@@ -14,9 +14,9 @@ cover-design system and production-grade export.
 **Admin:** [scriptora.ewinproject.org/admin](https://scriptora.ewinproject.org/admin) ·
 **Ecosystem:** [ewinproject.org/ecosystem](https://ewinproject.org/ecosystem)
 
-> **Billing:** NGN-only — **₦5,000 per completed, downloadable e-book** (EPUB 3 or print PDF), debited from the reader's E-WIN central wallet at export (quote → hold → release, auto-refund on failed builds). Writing, drafting, editing, cover design and editable source formats are free.
-> **Access:** production sign-in is OAuth-only (Google, GitHub) plus E-WIN hub SSO ticket redemption (`/api/sso/start?platform=scriptora`). The super-admin console at `/admin` is gated by a server-verified session (12-hour, HMAC-signed). Transactional email is delivered directly from the edge via Resend; the AI model registry (AGNES → OpenAI → Studio Engine fallback chain, naira-denominated cost caps) is server-authoritative.
-> specialist, every protocol, every export format.
+> **Billing (NGN only):** **₦5,000 per complete e-book** — reading is free for the first **3 pages**, then a single unlock releases the full manuscript plus every download format (EPUB 3, print PDF, Markdown, HTML, TXT, JSON, DOCX). The unlock is debited from the reader's **E-WIN central wallet** (quote → hold → release, auto-refund on a failed build). There is no subscription and no second price anywhere in the product.
+> **Access:** production sign-in is OAuth-only (Google, GitHub) plus E-WIN hub SSO ticket redemption (`/api/sso/start?platform=scriptora`). The super-admin console at `/admin` is gated by a server-verified session (12-hour, HMAC-signed) and only the operator identity configured in `SUPER_ADMIN_EMAIL` can open it. Transactional email is delivered from the edge via Resend; the AI model registry (AGNES → OpenAI → Studio Engine fallback chain, naira-denominated cost caps) is server-authoritative.
+> **Referrals:** every account carries an E-WIN user ID. When someone it invited generates and pays for an e-book, **25% of the ₦5,000 (₦1,250)** is credited to the inviter's wallet automatically — continuously, for every paid book, with an idempotent ledger in R2 that survives a Convex outage.
 
 ---
 
@@ -39,31 +39,43 @@ npm run preview
 The Vite dev server emulates the Cloudflare platform in memory (`platformProxy:
 { persist: false }`), so a stale `.wrangler` SQLite lock cannot block startup.
 
-### Demo entry
+### First run
 
-- Landing page → **Open the live demo**
-- Or go directly to `/login?demo=1`
+A fresh account starts from a genuinely **empty workspace** — no sample books,
+no sample invoices, no invented activity. The overview shows the Brief → Draft →
+Unlock path until the first book exists.
 
-The demo signs in as **Amara Venn** at **Venn & Co. Publishing** and loads five
-books, an editorial queue, agent runs, a full manuscript, a story bible, market
-research, cover directions and pay-per-book publishing settled through the E-WIN central wallet.
+1. `StudioStore` loads cached state immediately (no blank screen, no demo data).
+2. `/api/auth/session` resolves Google/GitHub/hub sign-in server-side.
+3. `/api/state` pulls the account's Convex `studioStates` document by workspace key.
+4. If the document exists it replaces local state; if not, the current empty
+   workspace is uploaded as the new account seed.
+5. Every edit is debounced to Convex **and** mirrored to R2, so the workspace
+   reopens intact while Convex is unavailable and re-syncs automatically when
+   the deployment returns.
 
-No account, network, API key or payment is required. Demo state persists in
-`localStorage` (`scriptora.workspace.v1`). Production keeps the same deterministic
-fallback but treats Convex as authoritative as soon as a live session exists:
+### Sign-in
 
-1. `StudioStore` loads local state immediately (no blank screen).
-2. `/api/auth/session` resolves Google/GitHub sign-in server-side.
-3. `/api/state` pulls the user's Convex `studioStates` document by workspace key.
-4. If the document exists it replaces the local demo catalogue; if not, the
-   current catalogue is uploaded as the new workspace seed.
-5. Every edit is debounced to Convex and reflected in the admin console.
+`/login` offers **Continue with Google**, **Continue with GitHub** and **Continue with E-WIN**.
+OAuth codes are exchanged on the server; the browser receives only an HMAC-signed,
+HttpOnly session cookie. There is no password or email shortcut in production.
+An invite link (`/login?ref=CODE`) is captured before the OAuth round-trip and
+linked to the new account once, server-side.
 
-### Live sign-in
+### Preferences, notifications and reading
 
-`/login` offers **Continue with Google** and **Continue with GitHub**. OAuth
-codes are exchanged on the server; the browser receives only an HMAC-signed,
-HttpOnly session cookie. The email form remains a local demo shortcut.
+`/app/settings` is the user's own control surface: appearance (accent, density,
+motion, glow), reading (type size, line height, paper/sepia/night), workflow
+defaults (genre, audience, target length, chapters, autonomy, cover palette,
+language), notifications (push opt-in, product and email), referral wallet,
+workspace export/import and per-account cache clearing. Preferences apply
+instantly through `data-*` attributes on the document root and persist per account.
+
+Push notifications are **optional** and degrade silently: the toggle only appears
+when the browser supports Web Push and the deployment has `VAPID_PUBLIC_KEY` /
+`VAPID_PRIVATE_KEY`. iOS users get an Add-to-Home-Screen guidance flow with
+startup images for every current iPhone/iPad resolution, and the installed PWA
+opens standalone with the manifest `display: standalone`.
 
 ---
 
@@ -147,6 +159,8 @@ nonfiction protocols for business, self-help, essay and how-to books:
 | Backend | Convex production deployment + HTTP actions (`convex/`) |
 | AI | AGNES AI `agnes-3.0-flash` via a Convex internal action |
 | Email | Resend from `no-reply@ewinproject.org` |
+| Wallet | E-WIN central wallet bridge (HMAC-SHA256, idempotent per quote) |
+| Agent OS | GuruBot console relay (`/api/admin/gurubot`, token held server-side) |
 | Auth | Google + GitHub OAuth, HMAC-signed HttpOnly sessions |
 | Deploy | `@sveltejs/adapter-cloudflare` → Cloudflare Pages |
 | Export | JSZip EPUB 3, print-ready HTML/PDF, Markdown, HTML, TXT, JSON, DOCX-compatible |
@@ -177,7 +191,12 @@ Server routes:
 | `POST /api/admin/login` | Super-admin session (`ADMIN_SESSION_SECRET`) |
 | `GET /api/admin/data` | Live Convex overview + integration matrix |
 | `POST /api/admin/email-test` | Resend deliverability check |
-| `GET /api/health` | Pages + Convex + E-WIN hub health |
+| `GET/POST /api/wallet/ebook` | Unlock quote, hold, release, refund |
+| `GET /api/referrals` · `POST /api/referrals/link` · `POST /api/referrals/commission` | Invite graph and 25% wallet credit |
+| `POST /api/support/request` | Access/wallet escalation to the operator |
+| `GET /api/push/key` · `POST /api/push/subscribe` · `POST /api/push/unsubscribe` | Optional Web Push |
+| `GET/POST /api/admin/gurubot` | GuruBot agent-console relay (admin session required) |
+| `GET /api/health` | Public liveness probe (booleans only) |
 
 ### Convex
 
@@ -204,6 +223,19 @@ npx wrangler pages deploy .svelte-kit/cloudflare --project-name scriptora --bran
 Production environment variables live in the Pages project (production and
 preview), not in the repository. `scriptora.ewinproject.org` is a proxied CNAME
 to `scriptora.pages.dev`.
+
+| Variable | Required for | Notes |
+| --- | --- | --- |
+| `SUPER_ADMIN_EMAIL` · `ADMIN_SESSION_SECRET` | Admin console | Only this identity passes `/api/auth/session` → `isSuperAdmin` |
+| `EWIN_WALLET_URL` · `EWIN_WALLET_SERVICE_KEY` | ₦5,000 unlock + 25% credit | Hub must also hold `EWIN_WALLET_KEY_SCRIPTORA` and verify `scriptora` |
+| `GURUBOT_CONSOLE_URL` · `GURUBOT_CONSOLE_TOKEN` | GuruBot tab + handoff | Relay is live without them; the tab reports "token missing" |
+| `VAPID_PUBLIC_KEY` · `VAPID_PRIVATE_KEY` | Optional Web Push | Toggle auto-hides when absent |
+| `RESEND_API_KEY` | Welcome + support mail | Falls back to the operator inbox only when absent |
+| `R2_*` | Durable state, referrals, push subscriptions | Survives Convex outages; auto-resyncs |
+
+Every integration degrades explicitly instead of faking success: an unconfigured
+wallet keeps downloads locked and offers "Request access", an unreachable Convex
+keeps R2 + local state authoritative, and `/api/health` reports each boolean.
 
 ### E-WIN ecosystem
 
@@ -233,7 +265,7 @@ src/
     types.ts                 domain model
     engine.ts                deterministic concept/outline/prose/research/craft/cover
     pipeline.ts              auditable agent pipelines
-    seed.ts                  demo workspace + five books
+    seed.ts                  empty workspace factory (no sample content)
     store.svelte.ts          reactive store + local/live Convex sync
     export.ts                EPUB 3, print, Markdown, HTML
     components/              shell, covers, icons, charts, runs, modals
@@ -275,7 +307,8 @@ UI falls back to the deterministic engine rather than blocking the manuscript.
 
 ## Rights
 
-All demo titles, characters, prose and covers are original synthetic content
-created for this project. No Smithbook or repository content is reproduced.
+All example titles, characters, prose and covers shown on the marketing site are
+original synthetic content created for this project. No Smithbook or repository
+content is reproduced.
 
 **Scriptora** — built 2026.

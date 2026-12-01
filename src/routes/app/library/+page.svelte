@@ -21,7 +21,7 @@ let title = $state('');
 let genre = $state('Literary Fiction');
 let audience = $state('Upmarket book-club readers');
 let description = $state('');
-let author = $state('Amara Venn');
+let author = $state('');
 let targetWords = $state(72000);
 let chapters = $state(12);
 

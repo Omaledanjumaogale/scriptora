@@ -12,18 +12,23 @@ import {
 	defaultConfig,
 	slugify
 } from './engine';
-import { createSeedState, BOOK_PRICE, uid } from './seed';
-import type { Activity, AgentRun, AppState, Book, Chapter, User } from './types';
+import { createEmptyState, BOOK_PRICE, uid } from './seed';
+import { applyPreferences, defaultPreferences, resolvePreferences } from './preferences';
+import { BOOK_PRICE_KOBO, REFERRAL_COMMISSION_KOBO } from './money';
+import type { Activity, AgentRun, AppState, Book, Chapter, Preferences, Purchase, User } from './types';
 
 const KEY = 'scriptora.workspace.v1';
 
-export type SyncStatus = 'mock' | 'connecting' | 'live' | 'saving' | 'offline';
+/** 'idle' = local-only (signed out or first run), never a demo workspace. */
+export type SyncStatus = 'idle' | 'mock' | 'connecting' | 'live' | 'saving' | 'offline';
 export type LiveSession = {
 	email: string;
 	name: string;
 	avatar?: string;
 	provider: 'google' | 'github' | 'hub';
 	workspaceKey: string;
+	/** E-WIN central identity subject when signed in through hub SSO. */
+	hubSubject?: string;
 	/** Server-verified: this signed-in email is the configured super admin. */
 	isSuperAdmin?: boolean;
 };
@@ -39,12 +44,12 @@ type BriefInput = {
 };
 
 class StudioStore {
-	state = $state<AppState>(createSeedState());
+	state = $state<AppState>(createEmptyState());
 	ready = $state(false);
 	sidebarOpen = $state(false);
 	commandOpen = $state(false);
 	toast = $state<{ message: string; kind: 'success' | 'error' | 'info' } | null>(null);
-	syncStatus = $state<SyncStatus>('mock');
+	syncStatus = $state<SyncStatus>('idle');
 	syncError = $state('');
 	session = $state<LiveSession | null>(null);
 	authResolved = $state(false);
@@ -60,17 +65,55 @@ class StudioStore {
 
 	init() {
 		if (!browser || this.ready) return;
+		this.captureReferralFromUrl();
 		try {
 			const raw = localStorage.getItem(KEY);
-			if (raw) this.state = JSON.parse(raw) as AppState;
+			if (raw) this.state = this.hydrate(JSON.parse(raw) as AppState);
 		} catch {
-			/* fall back to seed */
+			/* corrupt cache — start from a clean, empty workspace */
+			this.state = createEmptyState();
 		}
 		this.ready = true;
+		this.applyPreferences();
 		document.documentElement.classList.add('dark');
 		this.bindConnectivity();
 		this.bindRealtime();
 		void this.bootstrapLive();
+	}
+
+	/**
+	 * Forward-compatible hydration: older cached workspaces gain the newer
+	 * collections (preferences, purchases, referral) without losing their data.
+	 */
+	private hydrate(state: AppState): AppState {
+		return {
+			...state,
+			preferences: resolvePreferences(state.preferences),
+			purchases: Array.isArray(state.purchases) ? state.purchases : [],
+			referral: state.referral ?? { ewinUserId: '', code: '', downline: [], commissions: [], earnedKobo: 0 }
+		};
+	}
+
+	get preferences(): Preferences {
+		return this.state.preferences ?? defaultPreferences();
+	}
+
+	/** Deep-patch preferences, persist, and apply them to the document root. */
+	setPreferences(patch: Partial<Preferences>) {
+		const current = this.preferences;
+		this.state.preferences = resolvePreferences({
+			appearance: { ...current.appearance, ...(patch.appearance ?? {}) },
+			reading: { ...current.reading, ...(patch.reading ?? {}) },
+			workflow: { ...current.workflow, ...(patch.workflow ?? {}) },
+			notifications: { ...current.notifications, ...(patch.notifications ?? {}) }
+		});
+		this.applyPreferences();
+		this.persist();
+	}
+
+	applyPreferences() {
+		if (!browser) return;
+		applyPreferences(this.preferences);
 	}
 
 	/**
@@ -137,14 +180,15 @@ class StudioStore {
 				isSuperAdmin?: boolean;
 			};
 			if (!data.authenticated || !data.user) {
-				this.syncStatus = 'mock';
+				this.syncStatus = 'idle';
 				return;
 			}
 			this.session = { ...data.user, isSuperAdmin: data.isSuperAdmin === true };
 			this.applySessionIdentity();
 			await this.pullRemote();
+			void this.linkCapturedReferral();
 		} catch (error) {
-			this.syncStatus = 'mock';
+			this.syncStatus = 'offline';
 			this.syncError = error instanceof Error ? error.message : 'Live sync unavailable';
 		} finally {
 			this.authResolved = true;
@@ -161,13 +205,21 @@ class StudioStore {
 				.join('')
 				.slice(0, 2)
 				.toUpperCase() || 'SC';
+		const stableId = this.session.hubSubject || this.session.workspaceKey.replace(/^scriptora-/, '');
 		this.state.user = {
-			id: `user-${this.session.email.split('@')[0]}`,
+			id: `ew-${stableId}`,
 			name: this.session.name,
 			email: this.session.email,
 			role: 'owner',
 			initials,
 			avatarHue: 38
+		};
+		// Every account owns a referral identity on the central E-WIN platform.
+		const referral = this.state.referral ?? { ewinUserId: '', code: '', downline: [], commissions: [], earnedKobo: 0 };
+		this.state.referral = {
+			...referral,
+			ewinUserId: this.session.hubSubject || referral.ewinUserId || stableId.toUpperCase().slice(0, 10),
+			code: referral.code || stableId.toUpperCase().slice(0, 10)
 		};
 	}
 
@@ -186,33 +238,32 @@ class StudioStore {
 			};
 			if (data.mode === 'live' && data.state) {
 				this.suppressSync = true;
-				this.state = {
+				this.state = this.hydrate({
 					...data.state,
 					user: this.state.user,
+					preferences: data.state.preferences ?? this.state.preferences,
 					syncKey: data.workspaceKey,
 					source: 'live',
 					updatedAt: data.updatedAt ?? data.state.updatedAt
-				};
+				});
 				this.suppressSync = false;
+				this.applyPreferences();
 				this.saveLocal();
 				this.syncStatus = 'live';
 				this.syncError = '';
-				this.addActivity({
-					kind: 'edit',
-					title: 'Live workspace synchronized',
-					detail: `Convex state ${data.workspaceKey ?? ''} loaded · ${this.state.books.length} books`
-				});
 				this.saveLocal();
 				return;
 			}
 			if (data.mode === 'empty' && data.workspaceKey) {
+				// First sign-in for this account: publish the genuinely empty
+				// workspace so every device starts from the same clean slate.
 				this.state.syncKey = data.workspaceKey;
-				this.state.source = 'seed';
+				this.state.source = 'empty';
 				this.state.updatedAt = new Date().toISOString();
-				await this.pushRemote('seed');
+				await this.pushRemote('empty');
 				return;
 			}
-			this.syncStatus = data.mode === 'offline' ? 'offline' : 'mock';
+			this.syncStatus = data.mode === 'offline' ? 'offline' : 'offline';
 			this.syncError = data.error ?? '';
 		} catch (error) {
 			this.syncStatus = 'offline';
@@ -220,7 +271,7 @@ class StudioStore {
 		}
 	}
 
-	private async pushRemote(source: 'seed' | 'live' | 'imported' = 'live') {
+	private async pushRemote(source: 'seed' | 'live' | 'imported' | 'empty' = 'live') {
 		if (!browser || !this.session) return;
 		this.syncStatus = 'saving';
 		try {
@@ -228,7 +279,7 @@ class StudioStore {
 				method: 'POST',
 				credentials: 'same-origin',
 				headers: { 'Content-Type': 'application/json' },
-				body: JSON.stringify({ state: this.state, source: this.session ? source : 'seed' })
+				body: JSON.stringify({ state: this.state, source: this.session ? source : 'empty' })
 			});
 			const data = (await res.json()) as { ok?: boolean; error?: string; fallback?: boolean };
 			if (!res.ok || data.fallback || !data.ok) {
@@ -260,7 +311,7 @@ class StudioStore {
 	 * Account-scoped offline cache. Each signed-in workspace gets its own
 	 * storage key so one account's cached data is never rendered for another
 	 * account on a shared device (PWA security rule); the bare key holds only
-	 * the demo workspace for signed-out browsing.
+	 * the empty signed-out shell — never another account's manuscripts.
 	 */
 	private accountKey(): string {
 		return this.session?.workspaceKey ? `${KEY}::${this.session.workspaceKey}` : KEY;
@@ -344,41 +395,38 @@ class StudioStore {
 		return this.state.books.find((b) => b.id === id);
 	}
 
-	login(email: string, name?: string, demo = false) {
+	/**
+	 * Local identity fallback for the offline shell. Real sign-in always
+	 * arrives through OAuth or E-WIN hub SSO and is verified server-side; this
+	 * helper never fabricates a sample catalogue or a company name.
+	 */
+	login(email: string, name?: string) {
 		this.init();
-		const existing = this.state.user;
 		const derived = name?.trim() || email.split('@')[0].replace(/[._-]/g, ' ');
 		const display = derived
 			.split(' ')
 			.filter(Boolean)
-			.map((p) => p[0].toUpperCase() + p.slice(1))
+			.map((part) => part[0].toUpperCase() + part.slice(1))
 			.join(' ');
-		const user: User = existing
-			? existing
-			: {
-					id: 'user-amara',
-					name: display || 'Author',
-					email,
-					role: 'owner',
-					initials:
-						(display || 'A')
-							.split(' ')
-							.map((p) => p[0])
-							.join('')
-							.slice(0, 2)
-							.toUpperCase() || 'AV',
-					avatarHue: 38
-				};
+		const user: User = this.state.user ?? {
+			id: `ew-${email.split('@')[0]}`,
+			name: display || 'Author',
+			email,
+			role: 'owner',
+			initials:
+				(display || 'A')
+					.split(' ')
+					.map((part) => part[0])
+					.join('')
+					.slice(0, 2)
+					.toUpperCase() || 'SC',
+			avatarHue: 38
+		};
 		this.state.user = user;
-		if (demo) {
-			this.state.onboarded = true;
-			this.state.workspace.status = 'active';
+		if (this.state.workspace.name === 'My studio') {
+			this.state.workspace.name = `${user.name.split(' ')[0]}'s studio`;
 		}
-		this.addActivity({
-			kind: 'member',
-			title: demo ? 'Demo workspace opened' : 'Signed in',
-			detail: demo ? 'Full enterprise workspace with sample catalogue.' : `${user.email} signed in to Venn & Co.`
-		});
+		this.addActivity({ kind: 'member', title: 'Signed in', detail: `${user.email} opened the studio` });
 		this.persist();
 	}
 
@@ -397,11 +445,11 @@ class StudioStore {
 		this.broadcast?.close();
 		this.broadcast = null;
 		this.session = null;
-		this.syncStatus = 'mock';
+		this.syncStatus = 'idle';
 		this.offlineDevice = false;
-		this.state.user = null;
-		this.state.syncKey = undefined;
-		this.state.source = 'mock';
+		// Never leave one account's workspace in memory for the next visitor.
+		this.state = createEmptyState();
+		this.ready = true;
 		this.persist();
 	}
 
@@ -421,25 +469,144 @@ class StudioStore {
 		this.persist();
 	}
 
-	/** Record a ₦5,000 e-book debit (central wallet or demo fallback). */
-	recordEbookDebit(bookTitle: string, mode: 'wallet' | 'demo' | string, quoteId?: string) {
-		const invoice = {
-			id: uid('inv'),
-			number: `SCR-${new Date().getFullYear()}-${String(Math.floor(Math.random() * 9000) + 1000)}`,
-			date: new Date().toISOString(),
-			amount: BOOK_PRICE,
-			currency: 'NGN' as const,
-			status: 'paid' as const,
-			description: `E-book export — ${bookTitle}${mode === 'demo' ? ' (demo billing)' : ' (E-WIN wallet)'}`,
+	/** True when this account has paid for (or been granted) this book. */
+	isEntitled(bookId: string): boolean {
+		return (this.state.purchases ?? []).some((purchase) => purchase.bookId === bookId);
+	}
+
+	entitlement(bookId: string): Purchase | undefined {
+		return (this.state.purchases ?? []).find((purchase) => purchase.bookId === bookId);
+	}
+
+	/**
+	 * Record a settled e-book payment. The entitlement is what unlocks the
+	 * full manuscript and every download format; it is only written after the
+	 * E-WIN central wallet confirms the debit (or an operator grants it).
+	 */
+	recordPurchase(bookId: string, bookTitle: string, mode: 'wallet' | 'granted', quoteId?: string) {
+		const now = new Date().toISOString();
+		const purchase: Purchase = {
+			bookId,
+			bookTitle,
+			amountKobo: BOOK_PRICE_KOBO,
+			currency: 'NGN',
+			at: now,
+			mode,
 			...(quoteId ? { quoteId } : {})
 		};
-		this.state.workspace.invoices.unshift(invoice);
+		const purchases = (this.state.purchases ?? []).filter((p) => p.bookId !== bookId);
+		purchases.unshift(purchase);
+		this.state.purchases = purchases;
+		if (mode === 'wallet') {
+			this.state.workspace.invoices.unshift({
+				id: uid('inv'),
+				number: `SCR-${new Date().getFullYear()}-${String(Math.floor(Math.random() * 9000) + 1000)}`,
+				date: now,
+				amount: BOOK_PRICE,
+				currency: 'NGN',
+				status: 'paid',
+				description: `Complete e-book — ${bookTitle}`,
+				...(quoteId ? { quoteId } : {})
+			});
+		}
 		this.addActivity({
 			kind: 'billing',
-			title: mode === 'wallet' ? 'E-book published' : 'E-book exported (demo)',
-			detail: `₦5,000.00 ${mode === 'wallet' ? 'debited from E-WIN central wallet' : 'recorded in demo billing'} — ${bookTitle}`
+			title: mode === 'wallet' ? 'E-book unlocked' : 'E-book access granted',
+			detail:
+				mode === 'wallet'
+					? `₦5,000.00 debited from your E-WIN central wallet — ${bookTitle}`
+					: `Complimentary access granted by the studio operator — ${bookTitle}`,
+			bookId
 		});
 		this.persist();
+	}
+
+	/** RFC 4122-safe referral code shown in the UI. */
+	get referral() {
+		return this.state.referral ?? { ewinUserId: '', code: '', downline: [], commissions: [], earnedKobo: 0 };
+	}
+
+	/** Remember an invite code from /login?ref=CODE before the OAuth round-trip. */
+	private captureReferralFromUrl() {
+		if (!browser) return;
+		try {
+			const ref = new URL(window.location.href).searchParams.get('ref');
+			if (ref) localStorage.setItem('scriptora.ref', ref.trim().toUpperCase().slice(0, 24));
+		} catch {
+			/* malformed URL — nothing to capture */
+		}
+	}
+
+	/**
+	 * Bind this account to the inviter exactly once. The server resolves the
+	 * code, writes the downline link in R2 and never trusts a beneficiary
+	 * named by this browser.
+	 */
+	private async linkCapturedReferral() {
+		if (!browser || !this.session) return;
+		let code: string | null = null;
+		try {
+			code = localStorage.getItem('scriptora.ref');
+		} catch {
+			return;
+		}
+		if (!code || this.referral.referredBy) return;
+		try {
+			const res = await fetch('/api/referrals/link', {
+				method: 'POST',
+				credentials: 'same-origin',
+				headers: { 'Content-Type': 'application/json' },
+				body: JSON.stringify({ code })
+			});
+			if (res.ok) {
+				this.state.referral = { ...this.referral, referredBy: code };
+				this.saveLocal();
+				localStorage.removeItem('scriptora.ref');
+			} else if (res.status === 404 || res.status === 400) {
+				localStorage.removeItem('scriptora.ref');
+			}
+		} catch {
+			/* offline — retried on the next boot */
+		}
+	}
+
+	/** Attach the referral code captured at sign-up (validated server-side). */
+	setReferredBy(code: string) {
+		const clean = code.trim().toUpperCase();
+		if (!clean || clean === this.referral.code) return;
+		this.state.referral = { ...this.referral, referredBy: clean };
+		this.persist();
+	}
+
+	/**
+	 * Pull the authoritative downline + commission ledger from the server.
+	 * Works while Convex is unavailable because the ledger lives in R2.
+	 */
+	async refreshReferrals(): Promise<void> {
+		if (!browser || !this.session) return;
+		try {
+			const res = await fetch('/api/referrals', { credentials: 'same-origin' });
+			if (!res.ok) return;
+			const data = (await res.json()) as {
+				code?: string;
+				ewinUserId?: string;
+				downline?: AppState['referral'] extends undefined ? never : NonNullable<AppState['referral']>['downline'];
+				commissions?: NonNullable<AppState['referral']>['commissions'];
+				earnedKobo?: number;
+			};
+			if (!data.code) return;
+			this.state.referral = {
+				...this.referral,
+				code: data.code,
+				ewinUserId: data.ewinUserId ?? this.referral.ewinUserId,
+				downline: data.downline ?? this.referral.downline,
+				commissions: data.commissions ?? this.referral.commissions,
+				earnedKobo: data.earnedKobo ?? this.referral.earnedKobo
+			};
+			this.saveLocal();
+		} catch {
+			/* offline: keep the cached ledger */
+		}
 	}
 
 	newBook(brief: BriefInput): Book {
@@ -454,7 +621,7 @@ class StudioStore {
 			id: uid('book'),
 			title: brief.title || concept.title,
 			subtitle: concept.subtitle,
-			author: brief.author || 'Amara Venn',
+			author: brief.author || this.state.user?.name || 'Independent author',
 			genre: brief.genre,
 			audience: brief.audience,
 			language: 'English',

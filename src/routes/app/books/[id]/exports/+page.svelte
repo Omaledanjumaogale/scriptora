@@ -4,7 +4,8 @@ import { studio } from '$lib/store.svelte';
 import { buildEpub, buildMarkdown, download, manuscriptHtml, printBook } from '$lib/export';
 import { archiveAsset } from '$lib/assets';
 import { startPipeline } from '$lib/pipeline';
-import { chargeEbook, settleEbook, type Charge } from '$lib/billing';
+import { unlockBook } from '$lib/unlock';
+import { PaymentUnavailableError, walletStatus } from '$lib/billing';
 import { BOOK_PRICE_KOBO, nairaKobo } from '$lib/money';
 import Icon from '$lib/components/Icon.svelte';
 import BookCover from '$lib/components/BookCover.svelte';
@@ -12,34 +13,79 @@ import PageHeader from '$lib/components/PageHeader.svelte';
 
 const id = $derived(page.params.id ?? '');
 const book = $derived(studio.books.find((b) => b.id === id));
+const entitlement = $derived(book ? studio.entitlement(book.id) : undefined);
+const unlocked = $derived(Boolean(entitlement));
 
 let front = $state({ title: true, copyright: true, dedication: true, epigraph: true, toc: true });
 let back = $state({ acknowledgements: true, author: true, alsoBy: true, process: true });
 let busy = $state('');
+let unlocking = $state(false);
+let requestSent = $state(false);
+let paymentsReady = $state<boolean | null>(null);
 let exported = $state<{ name: string; format: string; at: string; size: string }[]>([]);
 
 const drafted = $derived(book?.chapters.filter((c) => c.content.trim()).length ?? 0);
+const price = $derived(nairaKobo(BOOK_PRICE_KOBO));
+
+$effect(() => {
+	if (paymentsReady !== null) return;
+	void walletStatus().then((status) => (paymentsReady = status.configured));
+});
 
 function filename(ext: string) {
 	return `${(book?.title ?? 'manuscript').replace(/[^a-z0-9]+/gi, '-').toLowerCase()}-scriptora.${ext}`;
 }
 
-async function doEpub() {
+/** Every download is gated on a settled ₦5,000 entitlement. */
+function gate(): boolean {
+	if (!book) return false;
+	if (studio.isEntitled(book.id)) return true;
+	studio.notify('Unlock the complete book first — the first three pages are free to read.', 'error');
+	return false;
+}
+
+async function unlock() {
 	if (!book) return;
-	busy = 'epub';
-	let charge: Charge | null = null;
+	unlocking = true;
 	try {
-		// ₦5,000 per completed, downloadable e-book — debited from the
-		// E-WIN central wallet (demo-recorded until the bridge is live).
-		charge = await chargeEbook(book.id, book.title);
+		await unlockBook(book.id, book.title);
+	} catch (error) {
+		if (error instanceof PaymentUnavailableError) {
+			studio.notify('Card and wallet payments are activating. Request access and the studio will unlock this book for you.', 'info');
+		} else {
+			studio.notify(error instanceof Error ? error.message : 'Could not unlock this book', 'error');
+		}
+	} finally {
+		unlocking = false;
+	}
+}
+
+async function requestAccess() {
+	if (!book) return;
+	requestSent = true;
+	try {
+		await fetch('/api/support/request', {
+			method: 'POST',
+			credentials: 'same-origin',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify({ topic: 'ebook_access', bookId: book.id, bookTitle: book.title })
+		});
+		studio.notify('Request sent — the studio operator will unlock this book for your account.');
+	} catch {
+		studio.notify('Could not send the request. Email support@ewinproject.org.', 'error');
+	}
+}
+
+async function doEpub() {
+	if (!book || !gate()) return;
+	busy = 'epub';
+	try {
 		const blob = await buildEpub(book);
 		download(filename('epub'), blob, 'application/epub+zip');
 		exported.unshift({ name: filename('epub'), format: 'EPUB 3', at: new Date().toISOString(), size: `${Math.round(blob.size / 1024)} KB` });
-		studio.recordEbookDebit(book.title, charge.mode, charge.quoteId);
-		await settleEbook(charge, 'release');
-		studio.notify(charge.mode === 'wallet' ? 'EPUB 3 built and downloaded · ₦5,000 settled to E-WIN wallet' : 'EPUB 3 built and downloaded');
+		studio.addActivity({ kind: 'export', title: 'EPUB exported', detail: `${book.title} · ${Math.round(blob.size / 1024)} KB`, bookId: book.id });
+		studio.notify('EPUB 3 built and downloaded');
 	} catch (error) {
-		if (charge?.mode === 'wallet') await settleEbook(charge, 'refund');
 		studio.notify(error instanceof Error ? error.message : 'EPUB export failed', 'error');
 	} finally {
 		busy = '';
@@ -47,23 +93,19 @@ async function doEpub() {
 }
 
 async function archiveEpub() {
-	if (!book) return;
+	if (!book || !gate()) return;
 	if (!studio.session) {
 		studio.notify('Sign in with Google or GitHub to archive to R2', 'error');
 		return;
 	}
 	busy = 'r2';
-	let charge: Charge | null = null;
 	try {
-		charge = await chargeEbook(book.id, book.title);
 		const blob = await buildEpub(book);
 		const result = await archiveAsset(blob, filename('epub'));
-		studio.recordEbookDebit(book.title, charge.mode, charge.quoteId);
-		await settleEbook(charge, 'release');
-		studio.notify(`EPUB archived to R2 · ${Math.round(result.size / 1024)} KB${charge.mode === 'wallet' ? ' · ₦5,000 settled to E-WIN wallet' : ''}`);
+		studio.addActivity({ kind: 'export', title: 'EPUB archived', detail: `${book.title} · R2 ${Math.round(result.size / 1024)} KB`, bookId: book.id });
+		studio.notify(`EPUB archived to R2 · ${Math.round(result.size / 1024)} KB`);
 		exported.unshift({ name: filename('epub'), format: 'R2 archive', at: new Date().toISOString(), size: `${Math.round(result.size / 1024)} KB` });
 	} catch (error) {
-		if (charge?.mode === 'wallet') await settleEbook(charge, 'refund');
 		studio.notify(error instanceof Error ? error.message : 'R2 archive failed', 'error');
 	} finally {
 		busy = '';
@@ -71,23 +113,17 @@ async function archiveEpub() {
 }
 
 async function doPdf() {
-	if (!book) return;
+	if (!book || !gate()) return;
 	busy = 'pdf';
-	let charge: Charge | null = null;
 	try {
-		charge = await chargeEbook(book.id, book.title);
 		const ok = printBook(book);
 		if (ok) {
-			studio.recordEbookDebit(book.title, charge.mode, charge.quoteId);
-			await settleEbook(charge, 'release');
 			exported.unshift({ name: filename('pdf'), format: 'Print PDF', at: new Date().toISOString(), size: 'print dialog' });
 			studio.notify('Print dialog opened — choose “Save as PDF”');
 		} else {
-			await settleEbook(charge, 'refund');
 			studio.notify('Allow pop-ups to generate the print PDF', 'error');
 		}
 	} catch (error) {
-		if (charge?.mode === 'wallet') await settleEbook(charge, 'refund');
 		studio.notify(error instanceof Error ? error.message : 'PDF export failed', 'error');
 	} finally {
 		busy = '';
@@ -95,7 +131,7 @@ async function doPdf() {
 }
 
 function doFormat(kind: 'md' | 'html' | 'txt' | 'json') {
-	if (!book) return;
+	if (!book || !gate()) return;
 	if (kind === 'md') download(filename('md'), buildMarkdown(book), 'text/markdown');
 	if (kind === 'html') download(filename('html'), manuscriptHtml(book), 'text/html');
 	if (kind === 'txt') download(filename('txt'), manuscriptHtml(book).replace(/<[^>]+>/g, ''), 'text/plain');
@@ -111,40 +147,91 @@ function validate() {
 }
 </script>
 
-	<svelte:head><title>Export — {book?.title}</title></svelte:head>
+<svelte:head><title>Export — {book?.title}</title></svelte:head>
 
 {#if book}
 
-	<PageHeader eyebrow="Production" title="Ship a book, not a document." description={`${drafted} of ${book.chapters.length} chapters have prose. Each completed, downloadable e-book (EPUB or print PDF) is ₦5,000, debited from your E-WIN central wallet at export. Editable source formats are free.`}>
+	<PageHeader
+		eyebrow="Production"
+		title="Ship a book, not a document."
+		description={`${drafted} of ${book.chapters.length} chapters have prose. Reading the first three pages is free; unlocking the complete e-book is a one-time ${price} from your E-WIN central wallet and covers the full manuscript plus every format below.`}
+	>
+		<a class="btn btn-secondary" href={`/app/books/${book.id}/read`}><Icon name="book-open" size={14} /> Read preview</a>
 		<button class="btn btn-secondary" onclick={validate}><Icon name="shield" size={14} /> Validate package</button>
-		<button class="btn btn-secondary" onclick={archiveEpub} disabled={busy === 'r2'}>
-			{#if busy === 'r2'}<Icon name="loader" size={14} class="animate-spin" /> Archiving…{:else}<Icon name="server" size={14} /> Archive EPUB to R2{/if}
-		</button>
-		<button class="btn btn-primary" onclick={doEpub} disabled={busy === 'epub'}>
-			{#if busy === 'epub'}<Icon name="loader" size={14} class="animate-spin" /> Building EPUB…{:else}<Icon name="download" size={14} /> Build EPUB 3{/if}
-		</button>
+		{#if unlocked}
+			<button class="btn btn-primary" onclick={doEpub} disabled={busy === 'epub'}>
+				{#if busy === 'epub'}<Icon name="loader" size={14} class="animate-spin" /> Building EPUB…{:else}<Icon name="download" size={14} /> Build EPUB 3{/if}
+			</button>
+		{:else}
+			<button class="btn btn-primary" onclick={unlock} disabled={unlocking}>
+				{#if unlocking}<Icon name="loader" size={14} class="animate-spin" /> Unlocking…{:else}<Icon name="lock" size={14} /> Unlock for {price}{/if}
+			</button>
+		{/if}
 	</PageHeader>
 
 	<div class="grid gap-5 xl:grid-cols-[1.4fr_.8fr]">
 		<div class="space-y-5">
+			{#if !unlocked}
+				<div class="card relative overflow-hidden border-gold/25 bg-gradient-to-br from-gold/[0.08] via-panel to-panel p-5">
+					<div class="pointer-events-none absolute right-0 top-0 h-[180px] w-[240px] rounded-full bg-gold/[0.09] blur-[70px]"></div>
+					<div class="relative flex flex-col gap-4 sm:flex-row sm:items-start">
+						<span class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl border border-gold/25 bg-gold/10 text-gold"><Icon name="lock" size={18} /></span>
+						<div class="min-w-0 flex-1">
+							<p class="eyebrow">Payment required</p>
+							<h2 class="mt-1 font-display text-[20px] text-ink">Read the first three pages free. Unlock the rest for {price}.</h2>
+							<p class="mt-1.5 max-w-[62ch] text-[11.5px] leading-relaxed text-muted">
+								One payment per completed e-book, debited from the E-WIN central wallet linked to your account. It covers the complete manuscript, the EPUB 3, the print PDF, the editable source and the R2 archive — forever, for this title.
+							</p>
+							<div class="mt-3 flex flex-wrap items-center gap-2">
+								<button class="btn btn-primary btn-sm" onclick={unlock} disabled={unlocking}>
+									{#if unlocking}<Icon name="loader" size={13} class="animate-spin" /> Contacting E-WIN wallet…{:else}<Icon name="wallet" size={13} /> Pay {price} & unlock{/if}
+								</button>
+								<a class="btn btn-secondary btn-sm" href={`/app/books/${book.id}/read`}><Icon name="book-open" size={13} /> Read 3-page preview</a>
+								{#if paymentsReady === false}
+									<button class="btn btn-ghost btn-sm" onclick={requestAccess} disabled={requestSent}>
+										<Icon name="mail" size={13} /> {requestSent ? 'Request sent' : 'Request access'}
+									</button>
+								{/if}
+							</div>
+							{#if paymentsReady === false}
+								<p class="mt-2 text-[10px] leading-relaxed text-warning/90">
+									Wallet payments are activating on this deployment. You can still request access and the operator will unlock this title for your account.
+								</p>
+							{/if}
+						</div>
+					</div>
+				</div>
+			{:else}
+				<div class="card flex flex-wrap items-center gap-3 border-teal/25 bg-teal/[0.05] p-4">
+					<span class="flex h-8 w-8 items-center justify-center rounded-lg bg-teal/15 text-teal"><Icon name="check" size={15} /></span>
+					<div class="min-w-0 flex-1">
+						<p class="text-[12px] font-semibold text-ink">Unlocked{entitlement?.mode === 'granted' ? ' by the studio operator' : ` · ${price} paid`}</p>
+						<p class="text-[10px] text-muted">{entitlement ? new Date(entitlement.at).toLocaleString('en-NG', { dateStyle: 'medium', timeStyle: 'short' }) : ''} · complete manuscript and every format below.</p>
+					</div>
+					<a class="btn btn-secondary btn-sm" href={`/app/books/${book.id}/read`}><Icon name="book-open" size={13} /> Read the book</a>
+				</div>
+			{/if}
+
 			<!-- formats -->
 			<div class="grid gap-3 sm:grid-cols-2">
 				{#each [
-					{ k: 'epub', icon: 'book-open', title: 'EPUB 3', body: 'Reflowable ebook with cover, nav, front and back matter. Validated package.', action: doEpub, badge: '₦5,000', badgeGold: true },
-					{ k: 'pdf', icon: 'file-text', title: 'Print PDF', body: `Print-ready interior at ${book.trimSize}, with running heads and page breaks.`, action: doPdf, badge: '₦5,000', badgeGold: true },
-					{ k: 'md', icon: 'feather', title: 'Markdown', body: 'Editable manuscript with all chapters, front and back matter.', action: () => doFormat('md'), badge: 'Free · Source' },
-					{ k: 'html', icon: 'code', title: 'HTML', body: 'Self-contained reading edition with typeset interior styles.', action: () => doFormat('html'), badge: 'Free · Web' },
-					{ k: 'txt', icon: 'file', title: 'Plain text', body: 'Clean manuscript for editors, agents and submission systems.', action: () => doFormat('txt'), badge: 'Free · Draft' },
-					{ k: 'json', icon: 'server', title: 'JSON archive', body: 'Complete project record: canon, chapters, research and run history.', action: () => doFormat('json'), badge: 'Free · Archive' }
+					{ k: 'epub', icon: 'book-open', title: 'EPUB 3', body: 'Reflowable ebook with cover, nav, front and back matter. Validated package.', action: doEpub, badge: unlocked ? 'Unlocked' : price, badgeGold: !unlocked },
+					{ k: 'pdf', icon: 'file-text', title: 'Print PDF', body: `Print-ready interior at ${book.trimSize}, with running heads and page breaks.`, action: doPdf, badge: unlocked ? 'Unlocked' : price, badgeGold: !unlocked },
+					{ k: 'md', icon: 'feather', title: 'Markdown', body: 'Editable manuscript with all chapters, front and back matter.', action: () => doFormat('md'), badge: unlocked ? 'Included' : price, badgeGold: !unlocked },
+					{ k: 'html', icon: 'code', title: 'HTML', body: 'Self-contained reading edition with typeset interior styles.', action: () => doFormat('html'), badge: unlocked ? 'Included' : price, badgeGold: !unlocked },
+					{ k: 'txt', icon: 'file', title: 'Plain text', body: 'Clean manuscript for editors, agents and submission systems.', action: () => doFormat('txt'), badge: unlocked ? 'Included' : price, badgeGold: !unlocked },
+					{ k: 'json', icon: 'server', title: 'JSON archive', body: 'Complete project record: canon, chapters, research and run history.', action: () => doFormat('json'), badge: unlocked ? 'Included' : price, badgeGold: !unlocked }
 				] as f}
-					<div class="card flex flex-col p-4">
+					<div class="card flex flex-col p-4 {unlocked ? '' : 'opacity-80'}">
 						<div class="flex items-start justify-between">
 							<span class="flex h-9 w-9 items-center justify-center rounded-lg border border-line bg-white/[0.03] text-gold"><Icon name={f.icon} size={16} /></span>
 							<span class="chip !text-[8px] {f.badgeGold ? 'chip-gold' : ''}">{f.badge}</span>
 						</div>
 						<h3 class="mt-3 text-[13px] font-semibold text-ink">{f.title}</h3>
 						<p class="mt-1 flex-1 text-[10.5px] leading-relaxed text-muted">{f.body}</p>
-						<button class="btn btn-secondary btn-sm mt-3 w-full" onclick={f.action} disabled={busy === f.k}>{busy === f.k ? 'Working…' : `Download ${f.title.split(' ')[0]}`}</button>
+						<button class="btn btn-secondary btn-sm mt-3 w-full" onclick={f.action} disabled={!unlocked || busy === f.k}>
+							{#if !unlocked}<Icon name="lock" size={12} /> Unlock to download{:else if busy === f.k}Working…{:else}Download {f.title.split(' ')[0]}{/if}
+						</button>
 					</div>
 				{/each}
 			</div>
@@ -202,7 +289,7 @@ function validate() {
 						</div>
 					{/each}
 				{:else}
-					<p class="px-5 py-8 text-center text-[10.5px] text-faint">No exports in this session. The published backlist title has a validated archive available.</p>
+					<p class="px-5 py-8 text-center text-[10.5px] text-faint">No exports in this session yet. Builds appear here as soon as you generate them.</p>
 				{/if}
 			</div>
 		</div>

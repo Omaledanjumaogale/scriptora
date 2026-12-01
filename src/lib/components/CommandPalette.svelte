@@ -30,6 +30,11 @@ function select(href: string) {
 	goto(href);
 }
 
+/** Focus the field when the palette opens (avoids the a11y autofocus warning). */
+function focusOnMount(node: HTMLInputElement) {
+	requestAnimationFrame(() => node.focus());
+}
+
 function onKey(e: KeyboardEvent) {
 	if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
 		e.preventDefault();
@@ -51,7 +56,7 @@ function onKey(e: KeyboardEvent) {
 					class="h-12 flex-1 bg-transparent text-[13px] text-ink outline-none placeholder:text-faint"
 					placeholder="Search books, specialists, actions…"
 					bind:value={q}
-					autofocus
+					use:focusOnMount
 				/>
 				<kbd class="mono rounded border border-line px-1.5 py-0.5 text-[9px] text-faint">ESC</kbd>
 			</div>

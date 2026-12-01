@@ -6,7 +6,7 @@
  *    permission and admin operations stay online and server-verified.
  *  - Only the session-agnostic marketing/auth shells (`/`, `/login`,
  *    `/app` entry shell, `/offline.html`, manifest) are precached — their
- *    HTML carries demo content only, never account data.
+ *    HTML carries marketing content only, never account data.
  *  - No money movement is ever queued offline: wallet charges require a
  *    live server response; offline exports are refused with a clear error.
  *  - Account-scoped data lives in localStorage keyed per workspace and is
@@ -20,7 +20,7 @@
  *  - Update lifecycle: new worker waits; the UI prompts, the user reloads at
  *    a safe time (never a forced refresh).
  */
-const VERSION = 'scriptora-v2';
+const VERSION = 'scriptora-v3';
 const PRECACHE = `${VERSION}-precache`;
 const RUNTIME = `${VERSION}-runtime`;
 const SHELL_URLS = ['/', '/login', '/app', '/manifest.webmanifest', '/offline.html'];
@@ -48,6 +48,45 @@ self.addEventListener('activate', (event) => {
 				)
 			)
 			.then(() => self.clients.claim())
+	);
+});
+
+/**
+ * Optional web push. The payload is a rendering hint only; every action it
+ * offers still resolves server-side with the user's own session.
+ */
+self.addEventListener('push', (event) => {
+	let data = {};
+	try {
+		data = event.data ? event.data.json() : {};
+	} catch {
+		data = { body: event.data ? event.data.text() : '' };
+	}
+	const title = data.title || 'Scriptora';
+	event.waitUntil(
+		self.registration.showNotification(title, {
+			body: data.body || 'You have a new studio notification.',
+			icon: '/icons/icon-192.png',
+			badge: '/icons/icon-192.png',
+			tag: data.tag || 'scriptora',
+			data: { url: data.url || '/app' }
+		})
+	);
+});
+
+self.addEventListener('notificationclick', (event) => {
+	event.notification.close();
+	const target = (event.notification.data && event.notification.data.url) || '/app';
+	event.waitUntil(
+		self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((windows) => {
+			for (const client of windows) {
+				if (new URL(client.url).origin === self.location.origin) {
+					client.navigate(target);
+					return client.focus();
+				}
+			}
+			return self.clients.openWindow(target);
+		})
 	);
 });
 
