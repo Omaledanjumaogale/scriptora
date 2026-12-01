@@ -11,6 +11,16 @@ export const POST: RequestHandler = async (event) => {
 	const body = (await event.request.json().catch(() => ({}))) as { code?: string };
 	const code = normaliseCode(body.code);
 	if (!code) return json({ error: 'code required' }, { status: 400 });
-	const linked = await linkReferral(event, { workspaceKey: user.workspaceKey, email: user.email, name: user.name }, code);
-	return json({ ok: linked, code, error: linked ? undefined : 'referral code not recognised' }, { status: linked ? 200 : 404 });
+	const result = await linkReferral(event, { workspaceKey: user.workspaceKey, email: user.email, name: user.name }, code);
+	if (result.ok) return json({ ok: true, code });
+	if (result.reason === 'self') {
+		return json({ ok: false, code, error: 'you cannot use your own referral code' }, { status: 400 });
+	}
+	if (result.reason === 'storage') {
+		return json({ ok: false, code, error: 'referral storage unavailable, try again' }, { status: 503 });
+	}
+	if (result.reason === 'invalid') {
+		return json({ ok: false, code, error: 'invalid referral code' }, { status: 400 });
+	}
+	return json({ ok: false, code, error: 'referral code not recognised' }, { status: 404 });
 };

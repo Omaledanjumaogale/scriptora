@@ -95,31 +95,38 @@ export async function lookupCode(event: RequestEvent, code: string): Promise<Ref
 	return readJson<ReferralCodeRecord>(event, `referrals/codes/${code}.json`);
 }
 
+export type LinkReferralResult =
+	| { ok: true }
+	| { ok: false; reason: 'invalid' | 'self' | 'unknown' | 'storage' };
+
 /** Link a buyer to a referrer; idempotent per buyer workspace key. */
 export async function linkReferral(
 	event: RequestEvent,
 	buyer: { workspaceKey: string; email: string; name: string },
 	code: string
-): Promise<boolean> {
+): Promise<LinkReferralResult> {
 	const clean = normaliseCode(code);
-	if (!validCode(clean)) return false;
+	if (!validCode(clean)) return { ok: false, reason: 'invalid' };
 	const owner = await lookupCode(event, clean);
-	if (!owner) return false;
-	if (owner.workspaceKey === buyer.workspaceKey) return false;
-	await writeJson(event, `referrals/links/${buyer.workspaceKey}.json`, {
+	if (!owner) return { ok: false, reason: 'unknown' };
+	if (owner.workspaceKey === buyer.workspaceKey || owner.email.toLowerCase() === buyer.email.toLowerCase()) {
+		return { ok: false, reason: 'self' };
+	}
+	const wrote = await writeJson(event, `referrals/links/${buyer.workspaceKey}.json`, {
 		workspaceKey: buyer.workspaceKey,
 		email: buyer.email,
 		name: buyer.name,
 		code: clean,
 		at: new Date().toISOString()
 	});
+	if (!wrote) return { ok: false, reason: 'storage' };
 	const downlineKey = `referrals/downline/${clean}.json`;
 	const downline = (await readJson<DownlineRecord>(event, downlineKey)) ?? { code: clean, members: [] };
 	if (!downline.members.some((m) => m.id === buyer.workspaceKey)) {
 		downline.members.push({ id: buyer.workspaceKey, name: buyer.name, joinedAt: new Date().toISOString(), purchases: 0, earnedKobo: 0 });
 		await writeJson(event, downlineKey, downline);
 	}
-	return true;
+	return { ok: true };
 }
 
 export async function referralLinkFor(event: RequestEvent, workspaceKey: string): Promise<string | null> {
