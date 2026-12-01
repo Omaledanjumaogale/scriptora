@@ -15,7 +15,10 @@ jobs:
         with:
           node-version: 22
           cache: npm
-      - run: npm ci
+      # The lockfile is resolved on Windows, where npm records only the host's
+      # optional binary packages. `npm install` honours the locked versions and
+      # additionally materialises the Linux esbuild/sharp binaries CI needs.
+      - run: npm install --no-audit --no-fund
       - name: Typecheck
         run: npm run check
       - name: Build + static-first verification
