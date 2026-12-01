@@ -98,8 +98,8 @@ let openFaq = $state(0);
 			<div class="absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-gold/25 to-transparent"></div>
 		</div>
 
-		<div class="relative mx-auto grid max-w-[1240px] gap-14 px-5 pb-20 lg:grid-cols-[1.05fr_.95fr] lg:items-center lg:gap-8">
-			<div class="rise-in">
+		<div class="relative mx-auto grid min-w-0 max-w-[1240px] gap-14 px-5 pb-20 lg:grid-cols-[1.05fr_.95fr] lg:items-center lg:gap-8">
+			<div class="rise-in min-w-0">
 				<div class="mb-5 inline-flex items-center gap-2 rounded-full border border-gold/20 bg-gold/[0.06] px-3 py-1.5 text-[10.5px] font-medium uppercase tracking-[0.14em] text-gold">
 					<span class="h-1.5 w-1.5 rounded-full bg-gold pulse-dot"></span>
 					Enterprise publishing studio · 2026
@@ -126,11 +126,11 @@ let openFaq = $state(0);
 			</div>
 
 			<!-- book stage — scales down so headline + covers fit a 320px phone -->
-			<div class="relative mx-auto flex w-full max-w-[520px] flex-col items-center justify-center lg:max-w-none">
+			<div class="relative mx-auto flex w-full min-w-0 max-w-[520px] flex-col items-center justify-center lg:max-w-none">
 				<div class="pointer-events-none absolute h-[250px] w-[250px] rounded-full border border-white/[0.04] sm:h-[360px] sm:w-[360px]"></div>
 				<div class="pointer-events-none absolute hidden h-[480px] w-[480px] rounded-full border border-white/[0.03] sm:block"></div>
-				<div class="relative flex h-[268px] w-full items-center justify-center sm:h-[380px] lg:h-[450px]">
-					<div class="flex origin-center scale-[.62] items-end justify-center sm:scale-[.82] lg:scale-100">
+				<div class="relative flex h-[268px] w-full min-w-0 items-center justify-center overflow-hidden sm:h-[380px] lg:h-[450px]">
+					<div class="flex min-w-0 max-w-full origin-center scale-[.62] items-end justify-center sm:scale-[.82] lg:scale-100">
 						<div class="translate-y-6 -rotate-[9deg] opacity-75 blur-[0.2px] transition-transform duration-500 hover:-translate-y-1 hover:rotate-[-7deg]">
 							<BookCover {...showcase[0]} size="sm" />
 						</div>
@@ -163,7 +163,7 @@ let openFaq = $state(0);
 	</section>
 
 	<!-- cover lab -->
-	<section class="mx-auto max-w-[1240px] px-5 py-20">
+	<section class="cv-auto mx-auto max-w-[1240px] px-5 py-20">
 		<div class="grid gap-10 lg:grid-cols-[.9fr_1.1fr] lg:items-center">
 			<div>
 				<p class="eyebrow">Design system</p>
@@ -207,7 +207,7 @@ let openFaq = $state(0);
 	</section>
 
 	<!-- platform -->
-	<section id="platform" class="relative border-y border-line bg-canvas-2/40 py-20">
+	<section id="platform" class="cv-auto relative border-y border-line bg-canvas-2/40 py-20">
 		<div class="mx-auto max-w-[1240px] px-5">
 			<div class="max-w-[680px]">
 				<p class="eyebrow">Everything, harmonized</p>
@@ -230,7 +230,7 @@ let openFaq = $state(0);
 	</section>
 
 	<!-- how -->
-	<section id="how" class="mx-auto max-w-[1240px] px-5 py-20">
+	<section id="how" class="cv-auto mx-auto max-w-[1240px] px-5 py-20">
 		<div class="grid gap-12 lg:grid-cols-[.8fr_1.2fr]">
 			<div>
 				<p class="eyebrow">The pipeline</p>
@@ -261,7 +261,7 @@ let openFaq = $state(0);
 	</section>
 
 	<!-- evidence -->
-	<section class="border-y border-line bg-canvas-2/40 py-16">
+	<section class="cv-auto border-y border-line bg-canvas-2/40 py-16">
 		<div class="mx-auto max-w-[1240px] px-5">
 			<div class="grid gap-6 md:grid-cols-3">
 				{#each [
@@ -281,7 +281,7 @@ let openFaq = $state(0);
 	</section>
 
 	<!-- pricing -->
-	<section id="pricing" class="relative overflow-hidden py-20">
+	<section id="pricing" class="cv-auto relative overflow-hidden py-20">
 		<div class="pointer-events-none absolute left-1/2 top-1/2 h-[500px] w-[700px] -translate-x-1/2 -translate-y-1/2 rounded-full bg-gold/[0.05] blur-[120px]"></div>
 		<div class="relative mx-auto max-w-[1000px] px-5">
 			<div class="text-center">
@@ -321,7 +321,7 @@ let openFaq = $state(0);
 	</section>
 
 	<!-- faq -->
-	<section id="faq" class="mx-auto max-w-[900px] px-5 py-20">
+	<section id="faq" class="cv-auto mx-auto max-w-[900px] px-5 py-20">
 		<div class="text-center">
 			<p class="eyebrow">Questions</p>
 			<h2 class="mt-3 font-display text-[32px] sm:text-[40px]">The honest answers.</h2>
@@ -342,7 +342,7 @@ let openFaq = $state(0);
 	</section>
 
 	<!-- CTA -->
-	<section class="mx-auto max-w-[1240px] px-5 pb-20">
+	<section class="cv-auto mx-auto max-w-[1240px] px-5 pb-20">
 		<div class="grain relative overflow-hidden rounded-3xl border border-line bg-gradient-to-br from-panel-2 via-panel to-canvas px-6 py-14 text-center sm:px-12">
 			<div class="pointer-events-none absolute left-1/2 top-0 h-[300px] w-[600px] -translate-x-1/2 rounded-full bg-gold/[0.08] blur-[100px]"></div>
 			<div class="relative">

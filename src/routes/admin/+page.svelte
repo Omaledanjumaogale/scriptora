@@ -263,14 +263,14 @@ onMount(load);
 		<div class="absolute right-0 top-1/4 h-[500px] w-[500px] rounded-full bg-teal/[0.035] blur-[130px]"></div>
 	</div>
 
-	<header class="relative z-10 flex h-[64px] items-center gap-3 border-b border-line bg-canvas/80 px-5 backdrop-blur-xl sm:px-8">
+	<header class="relative z-10 flex h-[64px] min-w-0 items-center gap-2 border-b border-line bg-canvas/80 px-4 backdrop-blur-xl sm:gap-3 sm:px-8">
 		<a href="/" class="flex items-center gap-2.5">
 			<span class="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-gold to-gold-deep text-[#201607]">
 				<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 3h11a3 3 0 0 1 3 3v15H8a3 3 0 0 1-3-3z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>
 			</span>
 			<span class="font-display text-[19px]">Scriptora</span>
 		</a>
-		<span class="chip chip-gold !px-2 !py-0.5 !text-[9px]">SUPER ADMIN</span>
+		<span class="chip chip-gold hidden !px-2 !py-0.5 !text-[9px] sm:inline-flex">SUPER ADMIN</span>
 		<div class="ml-auto flex items-center gap-2">
 			<!-- Symmetric switch: the same control exists inside the workspace header. -->
 			<div class="flex items-center rounded-xl border border-line bg-white/[0.03] p-0.5" role="group" aria-label="Switch console">
@@ -285,8 +285,12 @@ onMount(load);
 				<Icon name="arrow-up-right" size={13} /> E-WIN hub
 			</a>
 			{#if phase === 'ready'}
-				<button class="btn btn-ghost btn-sm" onclick={load}><Icon name="refresh" size={13} /> Refresh</button>
-				<button class="btn btn-secondary btn-sm" onclick={signOut}>Sign out</button>
+				<button class="btn btn-ghost btn-sm" onclick={load} aria-label="Refresh admin data">
+					<Icon name="refresh" size={13} /><span class="hidden sm:inline">Refresh</span>
+				</button>
+				<button class="btn btn-secondary btn-sm" onclick={signOut} aria-label="Sign out">
+					<Icon name="logout" size={13} /><span class="hidden sm:inline">Sign out</span>
+				</button>
 			{/if}
 		</div>
 	</header>
@@ -354,18 +358,18 @@ onMount(load);
 				{/each}
 			</div>
 
-			<div class="mt-6 grid gap-4 lg:grid-cols-[1.35fr_.65fr]">
-				<section class="card p-5">
-					<div class="flex items-center justify-between">
+			<div class="mt-6 grid min-w-0 gap-4 lg:grid-cols-[1.35fr_.65fr]">
+				<section class="card min-w-0 p-5">
+					<div class="flex min-w-0 items-center justify-between gap-3">
 						<div>
 							<h2 class="font-display text-[19px]">Integration matrix</h2>
 							<p class="mt-0.5 text-[11px] text-faint">Server-side presence, checked at request time.</p>
 						</div>
 						<span class="chip chip-teal !text-[9px]">{Object.values(data.integrations).filter(Boolean).length}/{Object.keys(data.integrations).length} ready</span>
 					</div>
-					<div class="mt-4 grid gap-2 sm:grid-cols-2">
+					<div class="mt-4 grid min-w-0 gap-2 sm:grid-cols-2">
 						{#each Object.entries(data.integrations) as [key, on]}
-							<div class="flex items-center gap-3 rounded-lg border border-line bg-white/[0.02] px-3 py-2.5">
+							<div class="flex min-w-0 items-center gap-3 rounded-lg border border-line bg-white/[0.02] px-3 py-2.5">
 								<span class="flex h-6 w-6 items-center justify-center rounded-md {on ? 'bg-teal/15 text-teal' : 'bg-danger/10 text-danger'}">
 									<Icon name={on ? 'check' : 'x'} size={12} />
 								</span>
@@ -379,7 +383,7 @@ onMount(load);
 					</div>
 				</section>
 
-				<section class="card p-5">
+				<section class="card min-w-0 p-5">
 					<h2 class="font-display text-[19px]">Domain & routes</h2>
 					<p class="mt-0.5 text-[11px] text-faint">Public surface and OAuth callbacks.</p>
 					<div class="mt-4 space-y-2.5">

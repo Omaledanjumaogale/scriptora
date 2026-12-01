@@ -214,12 +214,12 @@ const syncTone = $derived(
 				<button class="btn btn-ghost btn-sm" onclick={() => (studio.updateReady = false)} aria-label="Dismiss update prompt">Later</button>
 			</div>
 		{/if}
-		<header class="sticky top-0 z-20 flex h-[64px] items-center gap-3 border-b border-line bg-canvas/85 px-4 backdrop-blur-xl [padding-top:env(safe-area-inset-top)] sm:px-6">
+		<header class="sticky top-0 z-20 flex h-[64px] min-w-0 items-center gap-2 border-b border-line bg-canvas/85 px-4 backdrop-blur-xl [padding-top:env(safe-area-inset-top)] sm:gap-3 sm:px-6">
 			<button class="btn btn-ghost p-2 lg:hidden" onclick={() => (studio.sidebarOpen = true)} aria-label="Open navigation">
 				<Icon name="menu" size={18} />
 			</button>
 
-			<div class="hidden items-center gap-1.5 text-[12px] text-faint md:flex">
+			<div class="hidden items-center gap-1.5 text-[12px] text-faint xl:flex">
 				<span>Workspace</span>
 				<Icon name="chevron-right" size={12} />
 				<span class="text-muted">{page.url.pathname === '/app' ? 'Overview' : page.url.pathname.split('/').filter(Boolean).slice(1).join(' / ').replace(/-/g, ' ')}</span>
@@ -231,8 +231,8 @@ const syncTone = $derived(
 					<button class="flex items-center gap-1.5 rounded-[10px] bg-gold px-2.5 py-1.5 text-[10px] font-semibold text-[#201607] sm:px-3" aria-current="page">
 						<Icon name="home" size={12} /><span class="hidden sm:inline">Workspace</span>
 					</button>
-					<button class="flex items-center gap-1.5 rounded-[10px] px-2.5 py-1.5 text-[10px] font-medium text-muted transition hover:text-ink sm:px-3" onclick={() => go('/admin')}>
-						<Icon name="shield" size={12} /><span class="hidden sm:inline">Admin</span><span class="chip chip-gold !px-1 !py-0 !text-[7px] sm:hidden">A</span>
+					<button class="flex items-center gap-1.5 rounded-[10px] px-2.5 py-1.5 text-[10px] font-medium text-muted transition hover:text-ink sm:px-3" onclick={() => go('/admin')} aria-label="Open admin console">
+						<Icon name="shield" size={12} /><span class="hidden sm:inline">Admin</span>
 					</button>
 				</div>
 			{:else}
@@ -247,12 +247,19 @@ const syncTone = $derived(
 			{/if}
 
 			<button
-				class="flex h-9 w-full max-w-[300px] items-center gap-2 rounded-lg border border-line bg-white/[0.025] px-3 text-[12px] text-faint transition hover:border-line-strong sm:ml-2"
+				class="hidden h-9 w-full max-w-[300px] shrink-0 items-center gap-2 rounded-lg border border-line bg-white/[0.025] px-3 text-[12px] text-faint transition hover:border-line-strong sm:ml-2 lg:flex"
 				onclick={() => (studio.commandOpen = true)}
 			>
 				<Icon name="search" size={14} />
-				<span>Search books, agents, actions…</span>
+				<span class="whitespace-nowrap">Search books, agents, actions…</span>
 				<span class="mono ml-auto rounded border border-line px-1.5 py-0.5 text-[9px]">⌘K</span>
+			</button>
+			<button
+				class="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg border border-line text-muted transition hover:border-line-strong hover:text-ink lg:hidden"
+				onclick={() => (studio.commandOpen = true)}
+				aria-label="Search"
+			>
+				<Icon name="search" size={16} />
 			</button>
 
 			<button class="btn btn-primary hidden h-9 sm:inline-flex" onclick={() => go('/app/library?new=1')}>
@@ -269,7 +276,7 @@ const syncTone = $derived(
 					{#if unread}<span class="absolute right-2 top-2 h-1.5 w-1.5 rounded-full bg-gold"></span>{/if}
 				</button>
 				{#if notificationsOpen}
-					<div class="absolute right-0 top-full z-30 mt-2 w-[320px] overflow-hidden rounded-xl border border-line-strong bg-panel-2 shadow-2xl">
+					<div class="absolute right-0 top-full z-30 mt-2 w-[min(320px,calc(100vw-2rem))] overflow-hidden rounded-xl border border-line-strong bg-panel-2 shadow-2xl">
 						<div class="flex items-center justify-between border-b border-line px-4 py-3">
 							<span class="text-[12px] font-semibold">Activity</span>
 							<button class="text-[11px] text-gold hover:underline" onclick={() => go('/app/studio')}>Open studio</button>

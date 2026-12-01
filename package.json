@@ -13,7 +13,8 @@
     "convex:deploy": "convex deploy",
     "deploy": "npm run build && wrangler pages deploy .svelte-kit/cloudflare --project-name scriptora --branch main",
     "icons": "node scripts/build-icons.mjs",
-    "verify:static": "node scripts/verify-static.mjs"
+    "verify:static": "node scripts/verify-static.mjs",
+    "postbuild": "node scripts/inline-landing-css.mjs"
   },
   "devDependencies": {
     "@sveltejs/adapter-cloudflare": "^7.2.10",

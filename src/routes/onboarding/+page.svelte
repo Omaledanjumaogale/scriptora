@@ -6,8 +6,8 @@ import Icon from '$lib/components/Icon.svelte';
 
 let step = $state(0);
 let company = $state('');
-let email = $state(studio.user?.email ?? 'amara@venn.co');
-let card = $state('4242 4242 4242 4242');
+let email = $state(studio.user?.email ?? '');
+let card = $state('');
 let activating = $state(false);
 
 const steps = ['Workspace', 'Plan', 'Confirm'];

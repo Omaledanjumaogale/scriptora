@@ -17,3 +17,5 @@ research/repos/
 .dev.vars
 .convex/
 convex/_generated/
+# Local responsive/performance audit artifacts
+.audit/
