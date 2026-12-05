@@ -18,7 +18,8 @@ export const POST: RequestHandler = async (event) => {
 	// worst-case naira cost before any dispatch (spec §8).
 	const decision = decideGeneration(event, {
 		requestedModel: body.model ? String(body.model) : undefined,
-		targetWords
+		targetWords,
+		operator: Boolean(await readAdmin(event))
 	});
 	try {
 		const result = await generateChapter(event, {

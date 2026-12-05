@@ -6,7 +6,9 @@ export type SessionUser = {
 	email: string;
 	name: string;
 	avatar?: string;
-	provider: 'google' | 'github' | 'hub';
+	provider: 'google' | 'github' | 'hub' | 'password';
+	/** RBAC: 'admin' is the super operator; 'user' is a subscribed member. */
+	role?: 'admin' | 'user';
 	/** E-WIN central identity subject (hub member id) when signed in via SSO. */
 	hubSubject?: string;
 	workspaceKey: string;
@@ -61,6 +63,10 @@ function secret(event?: RequestEvent): string {
 	return value;
 }
 
+export function superAdminEmail(event?: RequestEvent): string {
+	return (runtimeEnv(event).SUPER_ADMIN_EMAIL ?? '').trim().toLowerCase();
+}
+
 export async function workspaceKeyFor(email: string): Promise<string> {
 	const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(email.trim().toLowerCase()));
 	return `scriptora-${bytesToB64url(new Uint8Array(digest)).slice(0, 24)}`;
@@ -86,7 +92,10 @@ async function verifyToken<T>(token: string | undefined, event?: RequestEvent): 
 	}
 }
 
-export async function issueUserSession(event: RequestEvent, user: Omit<SessionUser, 'workspaceKey'>): Promise<SessionUser> {
+export async function issueUserSession(
+	event: RequestEvent,
+	user: Omit<SessionUser, 'workspaceKey'>
+): Promise<SessionUser> {
 	const workspaceKey = await workspaceKeyFor(user.email);
 	const full: SessionUser = { ...user, workspaceKey };
 	const token = await signToken(

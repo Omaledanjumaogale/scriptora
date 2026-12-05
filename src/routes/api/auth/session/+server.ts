@@ -14,6 +14,7 @@ export const GET: RequestHandler = async (event) => {
 	return json({
 		authenticated: Boolean(user),
 		user,
+		role: user?.role ?? (isSuperAdmin ? 'admin' : null),
 		admin: Boolean(admin),
 		adminEmail: admin?.email ?? (isSuperAdmin ? user?.email ?? null : null),
 		isSuperAdmin,

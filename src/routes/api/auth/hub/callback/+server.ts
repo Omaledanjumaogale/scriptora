@@ -1,7 +1,8 @@
 import { redirect } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { runtimeEnv } from '$lib/server/env';
-import { issueUserSession } from '$lib/server/session';
+import { issueUserSession, superAdminEmail } from '$lib/server/session';
+import { touchAccount } from '$lib/server/accounts';
 import { putObject } from '$lib/server/r2';
 
 /**
@@ -63,8 +64,12 @@ export const GET: RequestHandler = async (event) => {
 		email: identity.email,
 		name: identity.name,
 		provider: 'hub',
-		hubSubject: identity.subject
+		hubSubject: identity.subject,
+		role: identity.email.trim().toLowerCase() === superAdminEmail(event) ? 'admin' : 'user'
 	});
+
+	// Keep the account directory complete across all providers (best-effort).
+	void touchAccount(event, { email: identity.email, name: identity.name, provider: 'hub' }).catch(() => undefined);
 
 	// Platform account link — archived to R2 for ecosystem reconciliation.
 	try {

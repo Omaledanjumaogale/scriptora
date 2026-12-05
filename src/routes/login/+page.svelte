@@ -8,6 +8,37 @@ import Icon from '$lib/components/Icon.svelte';
 let loading = $state(false);
 let error = $state('');
 let invitedBy = $state('');
+let mode = $state<'signin' | 'create'>('signin');
+let email = $state('');
+let password = $state('');
+let fullName = $state('');
+
+async function submitPassword() {
+	if (!email.includes('@') || password.length < 8) {
+		error = mode === 'create'
+			? 'Enter your name, a valid email and a password of at least 8 characters.'
+			: 'Enter a valid email and your password.';
+		return;
+	}
+	loading = true;
+	error = '';
+	try {
+		const res = await fetch(mode === 'create' ? '/api/auth/register' : '/api/auth/login', {
+			method: 'POST',
+			credentials: 'same-origin',
+			headers: { 'Content-Type': 'application/json' },
+			body: JSON.stringify(mode === 'create' ? { name: fullName, email, password, ref: invitedBy || undefined } : { email, password })
+		});
+		const body = (await res.json()) as { error?: string };
+		if (!res.ok) throw new Error(body.error ?? 'Sign-in failed');
+		password = '';
+		await goto('/app');
+	} catch (err) {
+		error = err instanceof Error ? err.message : 'Sign-in failed';
+	} finally {
+		loading = false;
+	}
+}
 
 onMount(() => {
 	studio.init();
@@ -79,7 +110,7 @@ function sso(provider: 'Google' | 'GitHub' | 'hub') {
 			</a>
 			<p class="eyebrow">Workspace access</p>
 			<h1 class="mt-2 font-display text-[32px] leading-tight">Sign in to the studio.</h1>
-			<p class="mt-2 text-[13px] text-muted">Sign in with Google, GitHub or your E-WIN account to open your live, synchronized publishing workspace.</p>
+			<p class="mt-2 text-[13px] text-muted">Continue with email and password, or use Google, GitHub or your E-WIN account — one wallet, one ledger either way.</p>
 
 			{#if invitedBy}
 				<p class="mt-3 inline-flex items-center gap-1.5 rounded-lg border border-gold/25 bg-gold/[0.06] px-2.5 py-1.5 text-[10.5px] text-gold">
@@ -87,8 +118,37 @@ function sso(provider: 'Google' | 'GitHub' | 'hub') {
 				</p>
 			{/if}
 			{#if error}<p class="mt-4 text-[11.5px] text-danger">{error}</p>{/if}
+			<!-- email + password -->
+			<form class="mt-5 grid gap-2.5" onsubmit={(e) => { e.preventDefault(); void submitPassword(); }}>
+				<div class="flex rounded-xl border border-line bg-white/[0.02] p-1 text-[12px]">
+					<button type="button" class="flex-1 rounded-lg px-3 py-2 {mode === 'signin' ? 'bg-gold/15 font-semibold text-gold' : 'text-muted'}" onclick={() => { mode = 'signin'; error = ''; }}>Sign in</button>
+					<button type="button" class="flex-1 rounded-lg px-3 py-2 {mode === 'create' ? 'bg-gold/15 font-semibold text-gold' : 'text-muted'}" onclick={() => { mode = 'create'; error = ''; }}>Create account</button>
+				</div>
+				{#if mode === 'create'}
+					<div>
+						<label class="label" for="login-name">Full name</label>
+						<input id="login-name" class="input" type="text" bind:value={fullName} autocomplete="name" placeholder="Your name" />
+					</div>
+				{/if}
+				<div>
+					<label class="label" for="login-email">Email</label>
+					<input id="login-email" class="input" type="email" bind:value={email} autocomplete="email" placeholder="you@example.com" />
+				</div>
+				<div>
+					<label class="label" for="login-password">Password</label>
+					<input id="login-password" class="input" type="password" bind:value={password} autocomplete={mode === 'create' ? 'new-password' : 'current-password'} placeholder="••••••••" />
+				</div>
+				<button class="btn btn-primary w-full mt-1" type="submit" disabled={loading}>
+					{#if loading}<span class="text-[12px]">Working…</span>{:else}{mode === 'create' ? 'Create my studio account' : 'Sign in with email'}{/if}
+				</button>
+			</form>
+
+			<div class="my-5 flex items-center gap-3 text-[10px] uppercase tracking-[0.14em] text-faint">
+				<span class="h-px flex-1 bg-line"></span> or continue with <span class="h-px flex-1 bg-line"></span>
+			</div>
+
 			<div class="grid gap-2">
-				<button class="btn btn-primary w-full" disabled={loading} onclick={() => sso('Google')}>
+				<button class="btn btn-secondary w-full" disabled={loading} onclick={() => sso('Google')}>
 					<svg width="15" height="15" viewBox="0 0 24 24"><path fill="#4285F4" d="M22.5 12.2c0-.8-.1-1.5-.2-2.2H12v4.2h5.9a5 5 0 0 1-2.2 3.3v2.7h3.6c2.1-1.9 3.2-4.8 3.2-8z"/><path fill="#34A853" d="M12 23c2.8 0 5.2-.9 7-2.5l-3.6-2.7c-1 .7-2.2 1.1-3.4 1.1-2.7 0-5-1.8-5.8-4.3H2.5v2.8A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M6.2 14.6a6.6 6.6 0 0 1 0-4.2V7.6H2.5a11 11 0 0 0 0 9.8z"/><path fill="#EA4335" d="M12 5.4c1.5 0 2.9.5 4 1.5l3-3A11 11 0 0 0 2.5 7.6l3.7 2.8C7 7.9 9.3 5.4 12 5.4z"/></svg>
 					Continue with Google
 				</button>

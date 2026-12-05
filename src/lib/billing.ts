@@ -11,7 +11,7 @@ import { BOOK_PRICE_KOBO, nairaKobo } from './money';
  * plainly instead of pretending a payment happened.
  */
 export type Charge = {
-	mode: 'wallet';
+	mode: 'wallet' | 'admin';
 	key: string;
 	quoteId: string;
 	amountKobo: number;
@@ -64,6 +64,10 @@ function insufficient(): Error {
 export async function chargeEbook(bookId: string, bookTitle: string): Promise<Charge> {
 	const key = newKey();
 	const quote = await call({ phase: 'quote', key, bookId, bookTitle });
+	if (quote.operatorPass === true) {
+		// Super operator: exports are included with operator access.
+		return { mode: 'admin', key, quoteId: 'operator-pass', amountKobo: 0, balanceKobo: 0 };
+	}
 	if (quote.configured === false) {
 		throw new PaymentUnavailableError();
 	}
@@ -94,7 +98,7 @@ export async function settleEbook(
 	action: 'release' | 'refund',
 	meta?: { bookId: string; bookTitle: string }
 ): Promise<boolean> {
-	if (!charge.quoteId) return false;
+	if (!charge.quoteId || charge.mode === 'admin') return true;
 	try {
 		const result = await call({ phase: action, key: charge.key, quoteId: charge.quoteId, ...meta });
 		return result.ok === true;

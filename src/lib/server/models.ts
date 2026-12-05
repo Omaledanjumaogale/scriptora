@@ -83,10 +83,13 @@ export function fallbackChain(event: RequestEvent): string[] {
  */
 export function decideGeneration(
 	event: RequestEvent,
-	input: { requestedModel?: string; targetWords: number }
+	input: { requestedModel?: string; targetWords: number; operator?: boolean }
 ): RegistryDecision {
 	const env = runtimeEnv(event);
-	const capNaira = Math.max(0, Number(env.AI_RUN_COST_CAP_NAIRA ?? 250));
+	const baseCap = Math.max(0, Number(env.AI_RUN_COST_CAP_NAIRA ?? 250));
+	// RBAC: the super operator's runs get a 20× ceiling — effectively uncapped
+	// for editorial workloads while remaining bounded for runaway loops.
+	const capNaira = input.operator ? baseCap * 20 : baseCap;
 	const registry = modelRegistry(event);
 	const chain = fallbackChain(event);
 	const primary =

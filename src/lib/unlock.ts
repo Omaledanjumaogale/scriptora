@@ -12,6 +12,12 @@ import { chargeEbook, settleEbook } from './billing';
 export async function unlockBook(bookId: string, bookTitle: string): Promise<void> {
 	if (studio.isEntitled(bookId)) return;
 	const charge = await chargeEbook(bookId, bookTitle);
+	if (charge.mode === 'admin') {
+		// Super operator: unlimited access — no debit, no referral commission.
+		studio.recordPurchase(bookId, bookTitle, 'granted', 'operator-pass');
+		studio.notify('Included with operator access — the complete book is unlocked.');
+		return;
+	}
 	const settled = await settleEbook(charge, 'release', { bookId, bookTitle });
 	if (!settled) {
 		await settleEbook(charge, 'refund');

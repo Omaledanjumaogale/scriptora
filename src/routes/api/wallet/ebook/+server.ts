@@ -1,6 +1,6 @@
 import { json } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
-import { readUser } from '$lib/server/session';
+import { readAdmin, readUser } from '$lib/server/session';
 import { EBOOK_EXPORT_ACTION, walletConfigured, walletRequest } from '$lib/server/wallet';
 import { writePurchaseReceipt } from '$lib/server/purchases';
 import { BOOK_PRICE_KOBO } from '$lib/money';
@@ -49,6 +49,12 @@ export const POST: RequestHandler = async (event) => {
 		return json({ error: 'invalid json' }, { status: 400 });
 	}
 	const phase = body.phase;
+	// RBAC: the super operator has unlimited access — exports are included,
+	// no wallet quote/hold/settle cycle, and no receipt is needed.
+	const operator = await readAdmin(event);
+	if (operator && user.email.trim().toLowerCase() === operator.email.trim().toLowerCase()) {
+		return json({ configured: true, ok: true, phase, operatorPass: true });
+	}
 	const key = typeof body.key === 'string' ? body.key.slice(0, 100) : '';
 	if (!phase || !/^[A-Za-z0-9_-]{8,100}$/.test(key)) {
 		return json({ error: 'phase and a valid key are required' }, { status: 400 });

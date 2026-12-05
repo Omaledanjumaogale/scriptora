@@ -46,7 +46,7 @@ let busy = $state(false);
 let error = $state('');
 let notice = $state('');
 let data = $state<AdminData | null>(null);
-let tab = $state<'workspaces' | 'books' | 'analytics' | 'agents' | 'gurubot' | 'endpoints'>('workspaces');
+let tab = $state<'workspaces' | 'users' | 'books' | 'analytics' | 'agents' | 'gurubot' | 'endpoints'>('workspaces');
 let gurubot = $state<{ configured: boolean; baseUrl: string } | null>(null);
 let gurubotPrompt = $state('');
 let gurubotReply = $state('');
@@ -109,9 +109,26 @@ const when = (value: unknown) => {
 		: date.toLocaleString(undefined, { month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit' });
 };
 
+let directoryUsers = $state<Array<{ email: string; name: string; role: string; provider: string; referredBy?: string | null; createdAt: string; lastSeenAt?: string | null }>>([]);
+let directoryError = $state('');
+
 $effect(() => {
 	if (tab === 'gurubot') void loadGurubot();
+	if (tab === 'users') void loadUsers();
 });
+
+async function loadUsers() {
+	if (directoryUsers.length) return;
+	try {
+		const res = await fetch('/api/admin/users', { credentials: 'same-origin' });
+		const body = (await res.json()) as { users?: typeof directoryUsers; error?: string };
+		if (!res.ok) throw new Error(body.error ?? 'Directory unavailable');
+		directoryUsers = body.users ?? [];
+		directoryError = '';
+	} catch (err) {
+		directoryError = err instanceof Error ? err.message : 'Directory unavailable';
+	}
+}
 
 async function loadGurubot() {
 	if (!gurubot) {
@@ -410,7 +427,7 @@ onMount(load);
 				<div class="flex flex-wrap items-center gap-2 border-b border-line px-4 py-3">
 					<h2 class="font-display text-[19px]">Live data</h2>
 					<div class="ml-auto flex max-w-full gap-1 overflow-x-auto rounded-lg border border-line p-0.5 scrollbar-none">
-						{#each [['workspaces', 'Workspaces'], ['books', 'Books'], ['analytics', 'Analytics'], ['agents', 'Agents'], ['gurubot', 'GuruBot'], ['endpoints', 'Runtime']] as [id, label]}
+						{#each [['workspaces', 'Workspaces'], ['users', 'Users'], ['books', 'Books'], ['analytics', 'Analytics'], ['agents', 'Agents'], ['gurubot', 'GuruBot'], ['endpoints', 'Runtime']] as [id, label]}
 							<button
 								class="rounded-md px-2.5 py-1 text-[10.5px] transition {tab === id ? 'bg-white/[0.07] text-ink' : 'text-faint hover:text-muted'}"
 								onclick={() => (tab = id as typeof tab)}
@@ -419,7 +436,32 @@ onMount(load);
 					</div>
 				</div>
 
-				{#if tab === 'workspaces'}
+				{#if tab === 'users'}
+					<div class="overflow-x-auto">
+						<table class="w-full text-left text-[11.5px]">
+							<thead class="border-b border-line text-[9.5px] uppercase tracking-[0.1em] text-faint">
+								<tr><th class="px-4 py-2.5">Member</th><th class="px-4 py-2.5">Role</th><th class="px-4 py-2.5">Sign-in</th><th class="px-4 py-2.5">Referred by</th><th class="px-4 py-2.5">Joined</th><th class="px-4 py-2.5">Last seen</th></tr>
+							</thead>
+							<tbody class="divide-y divide-line">
+								{#each directoryUsers as u}
+									<tr>
+										<td class="px-4 py-3"><span class="text-ink">{u.name}</span><br /><span class="text-[10px] text-faint">{u.email}</span></td>
+										<td class="px-4 py-3">
+											{#if u.role === 'admin'}<span class="rounded bg-gold/15 px-1.5 py-0.5 text-[9.5px] font-semibold text-gold">Super admin</span>{:else}<span class="rounded bg-white/[0.06] px-1.5 py-0.5 text-[9.5px] text-muted">Subscribed</span>{/if}
+										</td>
+										<td class="px-4 py-3 text-muted">{u.provider}</td>
+										<td class="px-4 py-3 text-muted">{u.referredBy ?? '—'}</td>
+										<td class="px-4 py-3 text-muted">{when(u.createdAt)}</td>
+										<td class="px-4 py-3 text-muted">{when(u.lastSeenAt)}</td>
+									</tr>
+								{/each}
+							</tbody>
+						</table>
+						{#if !directoryUsers.length}
+							<p class="px-4 py-6 text-center text-[12px] text-faint">{directoryError || 'No accounts yet — new sign-ups appear here.'}</p>
+						{/if}
+					</div>
+				{:else if tab === 'workspaces'}
 					<div class="overflow-x-auto">
 						<table class="w-full text-left text-[11.5px]">
 							<thead class="border-b border-line text-[9.5px] uppercase tracking-[0.1em] text-faint">

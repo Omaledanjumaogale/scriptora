@@ -1,7 +1,8 @@
 import { redirect } from '@sveltejs/kit';
 import type { RequestHandler } from './$types';
 import { exchangeCode } from '$lib/server/oauth';
-import { clearOAuthState, issueUserSession, readOAuthState } from '$lib/server/session';
+import { clearOAuthState, issueUserSession, readOAuthState, superAdminEmail } from '$lib/server/session';
+import { touchAccount } from '$lib/server/accounts';
 import { sendWelcomeEmail } from '$lib/server/resend';
 
 export const GET: RequestHandler = async (event) => {
@@ -14,7 +15,12 @@ export const GET: RequestHandler = async (event) => {
 	}
 	try {
 		const profile = await exchangeCode(event, 'github', code);
-		await issueUserSession(event, profile);
+		await issueUserSession(event, {
+			...profile,
+			role: profile.email.trim().toLowerCase() === superAdminEmail(event) ? 'admin' : 'user'
+		});
+		// Keep the account directory complete across all providers (best-effort).
+		void touchAccount(event, { email: profile.email, name: profile.name, provider: 'github' }).catch(() => undefined);
 		void sendWelcomeEmail(event, profile.email, profile.name, 'GitHub').catch(() => undefined);
 		redirect(302, '/app');
 	} catch (error) {
