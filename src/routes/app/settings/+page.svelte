@@ -136,7 +136,7 @@ function clearDeviceCache() {
 
 <svelte:head><title>Settings — Scriptora</title></svelte:head>
 
-<PageHeader eyebrow="Account" title="Settings" description="Your preferences travel with your account — across browsers, tabs and the installed app. Only features available on your plan are shown.">
+<PageHeader eyebrow="Account" title="Settings" description="Your preferences travel with your account — across browsers, tabs and the installed app. Every feature below is live; nothing here is a preview.">
 	{#if saved}<span class="chip chip-success"><Icon name="check" size={11} /> Saved</span>{/if}
 	<button class="btn btn-primary" onclick={saveProfile}>Save profile</button>
 </PageHeader>

@@ -1,16 +1,1 @@
-fix(copy): keep money templating valid and wire onboarding to the real roster
-
-- Svelte parses a money helper inside a plain template literal, not an
-  attribute, so restore `${...}` in landing/billing/exports templates and
-  place the currency prefix once (no more `$₦5,000`).
-- Onboarding now reads SPECIALISTS.length and naira(BOOK_PRICE_NAIRA) instead
-  of hard-coded counts, drops the unused wallet-ID field and the invented
-  seat/region selectors and sample-book list, and activates without a
-  simulated delay.
-- Landing pillars, stat strip and FAQ derive their agent count and price from
-  src/lib/roster.ts and src/lib/money.ts.
-- Remove the analytics route from the sitemap and the static-shell verifier,
-- Pacing Analyst added to the roster so the twelve named specialists all
-  exist; /app/agents joins the app nav.
-- .env.example documents the live hub host and stops advertising a demo flag;
-  ewin.platform.json declares the ebook-unlock billable action and health probe.
+fix(settings): describe only live controls in the settings header
