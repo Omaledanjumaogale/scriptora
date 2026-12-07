@@ -59,6 +59,17 @@ const workspaceInitials = $derived(
 		.map((word) => word[0].toUpperCase())
 		.join('') || 'ST'
 );
+/** Human-facing name for the current section, used by the breadcrumb. */
+const SECTION_NAMES: Record<string, string> = {
+	'': 'Overview',
+	library: 'Library',
+	studio: 'Agent Studio',
+	agents: 'Specialists',
+	books: 'Book',
+	billing: 'Plan & billing',
+	settings: 'Settings'
+};
+const sectionLabel = $derived(SECTION_NAMES[page.url.pathname.split('/')[2] ?? ''] ?? 'Overview');
 const planLabel = $derived(studio.state.workspace.plan === 'per-book' ? 'Pay per book' : studio.state.workspace.plan);
 const bookTotal = $derived(studio.state.books.length);
 const purchases = $derived(studio.state.purchases ?? []);
@@ -129,7 +140,7 @@ const syncTone = $derived(
 			>
 				<span class="flex h-7 w-7 items-center justify-center rounded-md bg-gradient-to-br from-[#2a3446] to-[#1a2230] text-[0.82rem] font-semibold text-gold">{workspaceInitials}</span>
 				<span class="min-w-0 flex-1">
-					<span class="block truncate text-[0.9rem] font-medium text-ink">{studio.state.workspace.name}</span>
+					<span class="block truncate text-[0.9rem] font-medium leading-snug text-ink" title={studio.state.workspace.name}>{studio.state.workspace.name}</span>
 					<span class="block truncate text-[0.82rem] text-faint">{planLabel} · {bookTotal} {bookTotal === 1 ? 'book' : 'books'}</span>
 				</span>
 				<Icon name="chevron-down" size={13} class="text-faint" />
@@ -191,7 +202,7 @@ const syncTone = $derived(
 		<!-- plan card -->
 		<div class="mx-3 mb-3 rounded-xl border border-gold/15 bg-gradient-to-b from-gold/[0.07] to-transparent p-3">
 			<div class="flex items-center justify-between">
-				<span class="text-[0.82rem] font-semibold uppercase tracking-[0.12em] text-gold">Pay per book</span>
+				<span class="whitespace-nowrap text-[0.82rem] font-semibold uppercase tracking-[0.12em] text-gold">Pay per book</span>
 				<span class="text-[0.82rem] text-faint">{naira(BOOK_PRICE_NAIRA)}/e-book</span>
 			</div>
 			<p class="mt-1.5 text-[0.86rem] leading-snug text-muted">Full manuscript plus every format, debited once from your E-WIN wallet.</p>
@@ -238,7 +249,7 @@ const syncTone = $derived(
 			<div class="hidden items-center gap-1.5 text-[0.9rem] text-faint xl:flex">
 				<span>Workspace</span>
 				<Icon name="chevron-right" size={12} />
-				<span class="text-muted">{page.url.pathname === '/app' ? 'Overview' : page.url.pathname.split('/').filter(Boolean).slice(1).join(' / ').replace(/-/g, ' ')}</span>
+				<span class="text-muted">{sectionLabel}</span>
 			</div>
 
 			{#if studio.session?.isSuperAdmin}
@@ -263,7 +274,7 @@ const syncTone = $derived(
 			{/if}
 
 			<button
-				class="hidden h-9 w-full max-w-[300px] shrink-0 items-center gap-2 rounded-lg border border-line bg-white/[0.025] px-3 text-[0.9rem] text-faint transition hover:border-line-strong sm:ml-2 lg:flex"
+				class="hidden h-9 min-w-0 max-w-[300px] flex-1 items-center gap-2 rounded-lg border border-line bg-white/[0.025] px-3 text-[0.9rem] text-faint transition hover:border-line-strong sm:ml-2 lg:flex"
 				onclick={() => (studio.commandOpen = true)}
 			>
 				<Icon name="search" size={14} />

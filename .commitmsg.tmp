@@ -1,1 +1,9 @@
-docs(convex): describe the studioStates row as it now behaves
+fix(ui): tidy the workspace card and the header breadcrumb
+
+- The plan chip in the sidebar kept breaking onto two lines; it is now
+  nowrap, and the workspace name gets leading-snug plus a title tooltip so a
+  long byline truncates cleanly instead of clipping.
+- The breadcrumb showed the raw URL segment ("agents", "library"); it now
+  maps to the same names the nav uses, with book routes reading "Book".
+- The search field grows into the space the super-admin console switcher
+  leaves instead of overlapping it.
