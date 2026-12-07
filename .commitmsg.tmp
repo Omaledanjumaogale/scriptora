@@ -1,1 +1,6 @@
-fix(settings): describe only live controls in the settings header
+refactor(copy): derive every headcount and price from the shared constants
+
+- Login stats strip now reads PREVIEW_PAGES, BOOK_PRICE_KOBO and
+  SPECIALISTS.length instead of the literal 3 / ₦5,000 / 12.
+- Landing stat card and library blueprint note no longer hard-code the roster
+  size or the blueprint's cast size.

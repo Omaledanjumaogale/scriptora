@@ -222,7 +222,7 @@ function createBook() {
 			</div>
 		</div>
 		<div class="rounded-lg border border-line bg-white/[0.02] p-3">
-			<p class="flex items-start gap-2 text-[0.84rem] leading-relaxed text-muted"><Icon name="sparkles" size={13} class="mt-0.5 shrink-0 text-gold" /> The blueprint pass adds 6 characters, 6 world entries, canon locks, scene circuits and a market brief. You approve it before drafting.</p>
+			<p class="flex items-start gap-2 text-[0.84rem] leading-relaxed text-muted"><Icon name="sparkles" size={13} class="mt-0.5 shrink-0 text-gold" /> The blueprint pass adds the cast, world bible, canon locks, scene circuits and a market brief. You approve it before drafting.</p>
 		</div>
 	</div>
 	{#snippet footer()}

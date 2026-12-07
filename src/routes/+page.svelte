@@ -273,7 +273,7 @@ let openFaq = $state(0);
 			<div class="grid gap-6 md:grid-cols-3">
 				{#each [
 					{ k: 'Free preview', v: '3 pages', note: 'Every reader can open a book before paying' },
-					{ k: 'Specialist agents', v: '12', note: 'Narrow roles, shared canon, human gates' },
+					{ k: 'Specialist agents', v: String(agentCount), note: 'Narrow roles, shared canon, human gates' },
 					{ k: 'Cost per finished e-book', v: price, note: 'One-time, from your E-WIN central wallet' }
 				] as stat}
 					<div class="card p-5">

@@ -4,6 +4,8 @@ import { goto } from '$app/navigation';
 import { page } from '$app/state';
 import { onMount } from 'svelte';
 import Icon from '$lib/components/Icon.svelte';
+import { SPECIALISTS } from '$lib/roster';
+import { BOOK_PRICE_KOBO, PREVIEW_PAGES, nairaKobo } from '$lib/money';
 
 let loading = $state(false);
 let error = $state('');
@@ -91,7 +93,7 @@ function sso(provider: 'Google' | 'GitHub' | 'hub') {
 				</div>
 			</div>
 			<div class="grid grid-cols-3 gap-4 border-t border-line pt-6">
-				{#each [['3', 'free preview pages'], ['₦5,000', 'per complete e-book'], ['12', 'specialist agents']] as [v, l]}
+				{#each [[String(PREVIEW_PAGES), 'free preview pages'], [nairaKobo(BOOK_PRICE_KOBO), 'per complete e-book'], [String(SPECIALISTS.length), 'specialist agents']] as [v, l]}
 					<div>
 						<p class="font-display text-[1.38rem] text-ink">{v}</p>
 						<p class="mt-0.5 text-[0.8rem] uppercase tracking-[0.12em] text-faint">{l}</p>
