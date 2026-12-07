@@ -32,7 +32,8 @@ export function isLiveConfigured(env: RuntimeEnv): boolean {
 
 export function integrationPresence(env: RuntimeEnv) {
 	return {
-		convex: Boolean(convexHttpUrl(env)),
+		/** True when a Convex site URL is configured AND the deployment answers (CONVEX_HEALTHY). */
+		convex: Boolean(convexHttpUrl(env) && env.CONVEX_HEALTHY === 'true'),
 		agnes: Boolean(env.AGNES_AI_KEY),
 		resend: Boolean(env.RESEND_API_KEY),
 		google: Boolean(env.GOOGLE_CLIENT_ID && env.GOOGLE_CLIENT_SECRET),

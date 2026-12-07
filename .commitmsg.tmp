@@ -1,6 +1,12 @@
-refactor(copy): derive every headcount and price from the shared constants
+fix(health): report Convex from observed state, not from a configured URL
 
-- Login stats strip now reads PREVIEW_PAGES, BOOK_PRICE_KOBO and
-  SPECIALISTS.length instead of the literal 3 / ₦5,000 / 12.
-- Landing stat card and library blueprint note no longer hard-code the roster
-  size or the blueprint's cast size.
+The disciplined-cuttlefish-2 deployment is over its free-plan limits, so every
+query and HTTP action returns Server Error. `/api/health` used to infer
+`convex: true` from the presence of a URL, which hid the outage. Presence now
+requires an explicit CONVEX_HEALTHY=true binding that is only set while the
+deployment answers.
+
+Also align the Convex schema with the single per-book plan (the bootstrap
+mutation wrote plan 'per-book' into a union of trial/studio/enterprise, which
+made `convex deploy` fail its typecheck) and replace the stale demo note in
+the schema header with the R2 control-plane description.

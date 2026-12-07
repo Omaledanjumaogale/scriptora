@@ -4,9 +4,9 @@ import { v } from 'convex/values';
 /**
  * Production schema for Scriptora.
  *
- * The demo ships with a localStorage adapter so the entire studio runs without
- * provisioning. Point PUBLIC_CONVEX_URL at a deployment and these tables become
- * the source of truth; the shapes mirror `src/lib/types.ts`.
+ * Convex is the control plane in production: these tables hold accounts,
+ * workspaces and small aggregates, while the bulky AppState payload lives in
+ * Cloudflare R2 (see `convex/state.ts`). Shapes mirror `src/lib/types.ts`.
  */
 export default defineSchema({
 	users: defineTable({
@@ -23,7 +23,7 @@ export default defineSchema({
 	workspaces: defineTable({
 		name: v.string(),
 		initials: v.string(),
-		plan: v.union(v.literal('trial'), v.literal('studio'), v.literal('enterprise')),
+		plan: v.union(v.literal('per-book')),
 		status: v.union(v.literal('trialing'), v.literal('active'), v.literal('past_due'), v.literal('canceled')),
 		seats: v.number(),
 		seatsUsed: v.number(),
