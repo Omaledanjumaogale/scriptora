@@ -1,1 +1,6 @@
-copy(shell): say every export format in the sidebar plan card
+fix(store): normalise any stored workspace onto the single per-book plan
+
+A workspace snapshot written before the per-book migration still carried
+`plan: 'enterprise'`, and the sidebar rendered it verbatim next to the ₦5,000
+price. hydrate now pins the plan to 'per-book', so no stale tier name can
+reach the UI or the billing page.

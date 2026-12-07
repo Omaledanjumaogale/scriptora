@@ -88,6 +88,10 @@ class StudioStore {
 	private hydrate(state: AppState): AppState {
 		return {
 			...state,
+			// The single ₦5,000-per-e-book plan is the only supported plan; a stale
+			// stored workspace can still carry an old tier name, so it is normalised
+			// here rather than rendered to the user.
+			workspace: { ...state.workspace, plan: 'per-book' },
 			preferences: resolvePreferences(state.preferences),
 			purchases: Array.isArray(state.purchases) ? state.purchases : [],
 			referral: state.referral ?? { ewinUserId: '', code: '', downline: [], commissions: [], earnedKobo: 0 }
