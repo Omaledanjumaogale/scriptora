@@ -66,7 +66,7 @@ export async function saveLiveState(
 		sizeBytes?: number;
 		bookCount?: number;
 		wordCount?: number;
-		source?: 'seed' | 'live' | 'imported';
+		source?: 'live' | 'imported' | 'empty';
 	}
 ) {
 	return await request<{ ok: boolean; id: string; updatedAt: string }>(event, '/state', {

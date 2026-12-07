@@ -49,9 +49,9 @@ function draftAll() {
 			{ label: 'Scene circuits', value: `${book.craft.sceneCircuits.reduce((s, c) => s + c.complete, 0)}/${book.craft.sceneCircuits.reduce((s, c) => s + c.total, 0)}`, note: 'complete circuits' }
 		] as s}
 			<div class="card p-4">
-				<p class="text-[9px] uppercase tracking-[0.12em] text-faint">{s.label}</p>
-				<p class="mt-1.5 font-display text-[22px] text-ink">{s.value}</p>
-				<p class="text-[10px] text-faint">{s.note}</p>
+				<p class="text-[0.78rem] uppercase tracking-[0.12em] text-faint">{s.label}</p>
+				<p class="mt-1.5 font-display text-[1.38rem] text-ink">{s.value}</p>
+				<p class="text-[0.82rem] text-faint">{s.note}</p>
 			</div>
 		{/each}
 	</div>
@@ -60,26 +60,26 @@ function draftAll() {
 		<div class="flex flex-col gap-2 border-b border-line px-4 py-3 sm:flex-row sm:items-center">
 			<div class="flex flex-wrap gap-1.5">
 				{#each [['all', 'All'], ['draft', 'With prose'], ['planned', 'Planned'], ['drafted', 'Drafted'], ['approved', 'Approved']] as [k, l]}
-					<button class="chip !text-[9.5px] {filter === k ? 'chip-gold' : ''}" onclick={() => (filter = k)}>{l}</button>
+					<button class="chip !text-[0.8rem] {filter === k ? 'chip-gold' : ''}" onclick={() => (filter = k)}>{l}</button>
 				{/each}
 			</div>
 			<div class="relative sm:ml-auto sm:w-[220px]">
 				<Icon name="search" size={13} class="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-faint" />
-				<input class="input !py-1.5 !pl-8 !text-[11px]" placeholder="Find a chapter…" bind:value={query} />
+				<input class="input !py-1.5 !pl-8 !text-[0.86rem]" placeholder="Find a chapter…" bind:value={query} />
 			</div>
 		</div>
 
 		{#each chapters as ch}
 			<button class="table-row flex w-full items-start gap-3 px-4 py-3.5 text-left transition hover:bg-white/[0.02]" onclick={() => goto(`/app/books/${book.id}/chapters/${ch.id}`)}>
-				<span class="mono mt-1 w-7 shrink-0 text-[10px] text-faint">{String(ch.number).padStart(2, '0')}</span>
+				<span class="mono mt-1 w-7 shrink-0 text-[0.82rem] text-faint">{String(ch.number).padStart(2, '0')}</span>
 				<div class="min-w-0 flex-1">
 					<div class="flex flex-wrap items-center gap-2">
-						<p class="text-[12.5px] font-medium text-ink">{ch.title}</p>
-						<span class="chip !px-1.5 !py-0 !text-[8px] capitalize {ch.status === 'approved' ? 'chip-success' : ch.status === 'edited' ? 'chip-teal' : ch.status === 'drafted' ? 'chip-gold' : ''}">{ch.status}</span>
-						{#if ch.content}<span class="text-[9px] text-faint">{ch.wordCount.toLocaleString()}w</span>{/if}
+						<p class="text-[0.92rem] font-medium text-ink">{ch.title}</p>
+						<span class="chip !px-1.5 !py-0 !text-[0.75rem] capitalize {ch.status === 'approved' ? 'chip-success' : ch.status === 'edited' ? 'chip-teal' : ch.status === 'drafted' ? 'chip-gold' : ''}">{ch.status}</span>
+						{#if ch.content}<span class="text-[0.78rem] text-faint">{ch.wordCount.toLocaleString()}w</span>{/if}
 					</div>
-					<p class="mt-1 line-clamp-2 text-[10.5px] leading-relaxed text-muted">{ch.summary}</p>
-					<div class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[9px] text-faint">
+					<p class="mt-1 line-clamp-2 text-[0.84rem] leading-relaxed text-muted">{ch.summary}</p>
+					<div class="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[0.78rem] text-faint">
 						<span>{ch.scenes.length} scenes</span>
 						<span>{ch.part}</span>
 						<span>POV: {ch.pov}</span>
@@ -100,7 +100,7 @@ function draftAll() {
 			</button>
 		{/each}
 		{#if !chapters.length}
-			<p class="px-4 py-14 text-center text-[12px] text-faint">No chapters match this filter.</p>
+			<p class="px-4 py-14 text-center text-[0.9rem] text-faint">No chapters match this filter.</p>
 		{/if}
 	</div>
 {/if}

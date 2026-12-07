@@ -1,11 +1,19 @@
-# Scriptora backend (Convex)
+# Scriptora backend (Convex control plane)
 
-The studio has two modes:
+Scriptora is a SvelteKit app on Cloudflare Pages. Convex is the **control plane**
+and Cloudflare R2 is the **bulk store**:
 
-- **Demo** — deterministic catalogue in `localStorage` (`scriptora.workspace.v1`).
-- **Live** — Convex `studioStates` is authoritative once a Google/GitHub session
-  exists. The browser keeps the demo catalogue visible while the live document
-  is fetched; if none exists, the current catalogue is uploaded as the seed.
+- The serialized `AppState` for a workspace is written to R2 at
+  `{workspaceKey}/state.json` (see `src/lib/server/r2.ts`).
+- Convex keeps one small pointer document per workspace in `studioStates`
+  (`r2Key`, `sizeBytes`, `bookCount`, `wordCount`, `source`) plus the
+  aggregate overview the super-admin console reads.
+- Every browser write goes through the SvelteKit server (`/api/state`), which
+  authenticates the session cookie, writes R2, then upserts the pointer.
+  Convex is never called from the browser.
+
+There is no demo mode and no seeded catalogue: a new account starts with an
+empty workspace.
 
 Deployment: `https://disciplined-cuttlefish-2.eu-west-1.convex.cloud`
 HTTP actions: `https://disciplined-cuttlefish-2.eu-west-1.convex.site`
@@ -14,14 +22,14 @@ HTTP actions: `https://disciplined-cuttlefish-2.eu-west-1.convex.site`
 
 | Table | Purpose |
 | --- | --- |
-| `workspaces` | Enterprise workspace, plan, seats, AI credits, renewal |
+| `workspaces` | Workspace identity, plan, seats, AI credits, renewal |
 | `users` | Workspace members and roles |
 | `books` | Concept, blueprint, story bible, research, craft, cover, config |
 | `chapters` | Chapter ledger, scene circuits, manuscript prose |
 | `agentRuns` | Pipeline steps, logs, cost, tokens, status |
 | `activities` | Human-readable audit feed |
 | `invites` | Seat invitations |
-| `studioStates` | Full serialized `AppState` per workspace key (live studio sync) |
+| `studioStates` | Per-workspace pointer to the R2 payload + aggregate counts |
 
 ## Functions
 
@@ -40,8 +48,8 @@ All routes except `/health` require `Authorization: Bearer $ADMIN_SESSION_SECRET
 | Route | Method | Purpose |
 | --- | --- | --- |
 | `/health` | GET | Capability probe |
-| `/state?key=...` | GET | Read a workspace state |
-| `/state` | POST | Upsert `{ workspaceKey, userEmail, state, source }` |
+| `/state?key=...` | GET | Read a workspace pointer |
+| `/state` | POST | Upsert `{ workspaceKey, userEmail, r2Key, source }` or an inline `state` |
 | `/state/delete` | POST | Remove `{ workspaceKey }` |
 | `/admin/overview` | GET | Workspaces, books, words, runs, revenue, members |
 | `/ai/chapter` | POST | AGNES chapter generation |
@@ -56,25 +64,19 @@ npx convex env set AGNES_API_BASE_URL 'https://apihub.agnes-ai.com/v1'
 npx convex env set AGNES_MODEL 'agnes-3.0-flash'
 npx convex env set RESEND_API_KEY '…'
 npx convex env set RESEND_FROM_EMAIL 'Scriptora <no-reply@ewinproject.org>'
-npx convex env set SUPER_ADMIN_EMAIL '…'
-npx convex env set SUPER_ADMIN_PASSWORD '…'
-npx convex env set EWIN_HUB_URL 'https://ewinproject.org'
-npx convex env set EWIN_PLATFORM_SLUG 'scriptora'
 ```
 
-`CONVEX_DEPLOY_KEY` belongs in CI/local `.env.local` only, never in the browser.
+`ADMIN_SESSION_SECRET` must be the same value configured on Cloudflare Pages:
+it is the shared secret between the app server and this deployment.
+
+Secrets live in `npx convex env` / `wrangler pages secret` only — never in the
+repository and never in the browser.
 
 ## Local development
 
 ```bash
 npx convex dev          # generates convex/_generated and pushes schema
 npx convex dashboard    # inspect data
-```
-
-Call `workspace.bootstrap` once:
-
-```json
-{ "name": "Venn & Co. Publishing", "initials": "VC", "ownerName": "Amara Venn", "ownerEmail": "amara@venn.co" }
 ```
 
 ## Deploy

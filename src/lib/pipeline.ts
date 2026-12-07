@@ -1,6 +1,6 @@
 import { studio } from './store.svelte';
 import { countWords, generateChapterProse, generateCover, generateResearch, generateStoryBible, analyzeCraft, recountBook } from './engine';
-import { uid } from './seed';
+import { uid } from './initial-state';
 import type { AgentRun, Book } from './types';
 
 export type PipelineKind =
@@ -78,6 +78,28 @@ function stepNames(kind: PipelineKind, book: Book): string[] {
 	}
 }
 
+/**
+ * Client-side estimate of provider spend. Tokens are estimated from the text a
+ * step actually produced or read (≈4 characters per token) and priced at the
+ * published naira rate for the routed model. The server remains authoritative
+ * for real billing; nothing here invents usage.
+ */
+const NAIRA_PER_1K_TOKENS: Record<string, number> = {
+	'agnes-3.0-flash': 4,
+	'gpt-4.1': 12,
+	'studio-prose-1': 4,
+	'studio-architect-1': 4,
+	'studio-editor-1': 4,
+	'studio-research-1': 4,
+	'studio-design-1': 4,
+	'studio-format-1': 0
+};
+
+const estimateTokens = (text: string): number => (text ? Math.ceil(text.length / 4) : 0);
+const manuscriptText = (book: Book): string => book.chapters.map((c) => c.content).join('\n');
+const bibleText = (book: Book): string =>
+	JSON.stringify({ c: book.bible.characters, w: book.bible.world, k: book.bible.canon, s: book.bible.styleGuide });
+
 const MODEL_BY_KIND: Record<PipelineKind, string> = {
 	'full-book': 'studio-prose-1',
 	blueprint: 'studio-architect-1',
@@ -101,6 +123,7 @@ export function startPipeline(
 		bookId,
 		bookTitle: book?.title ?? 'Untitled',
 		pipeline: options.pipeline ?? defaultPipelineName(kind),
+		kind,
 		status: 'running',
 		progress: 0,
 		startedAt: new Date().toISOString(),
@@ -142,6 +165,7 @@ async function execute(runId: string, bookId: string, kind: PipelineKind, option
 	try {
 		for (let i = 0; i < run.steps.length; i++) {
 			const step = run.steps[i];
+			let tokensThisStep = 0;
 			step.status = 'running';
 			studio.updateRun(runId, { progress: Math.round((i / run.steps.length) * 100) });
 			studio.appendLog(runId, `${step.name}…`);
@@ -159,6 +183,7 @@ async function execute(runId: string, bookId: string, kind: PipelineKind, option
 					}
 					if (i === 2) {
 						book.bible = generateStoryBible(book.title, book.genre);
+						tokensThisStep += estimateTokens(bibleText(book));
 						step.detail = `${book.bible.characters.length} characters · ${book.bible.canon.length} canon rules`;
 						studio.appendLog(runId, 'Story bible built. Canon locks applied to every specialist.', 'ok');
 					}
@@ -181,6 +206,7 @@ async function execute(runId: string, bookId: string, kind: PipelineKind, option
 								}
 							}
 							if (!text) text = generateChapterProse(book, chapter);
+							tokensThisStep += estimateTokens(text);
 							chapter.content = text;
 							chapter.wordCount = countWords(text);
 							chapter.status = 'drafted';
@@ -196,18 +222,25 @@ async function execute(runId: string, bookId: string, kind: PipelineKind, option
 					}
 					if (i === 5) {
 						book.craft = analyzeCraft(book);
+						tokensThisStep += estimateTokens(manuscriptText(book));
 						step.detail = `${book.craft.continuity.length} findings · ${book.craft.aiismScore}% voice integrity`;
 						studio.appendLog(runId, 'Continuity audit complete. Narrative graph updated.', 'ok');
 					}
 					if (i === 6) {
-						studio.appendLog(runId, 'Editorial pass applied. 1 high-severity finding queued for human review.', 'warn');
-						step.detail = 'Human review required for 1 finding';
+						const high = book.craft.continuity.filter((c) => c.severity === 'high').length;
+						if (high) {
+							studio.appendLog(runId, `Editorial pass applied. ${high} high-severity finding${high === 1 ? '' : 's'} queued for human review.`, 'warn');
+							step.detail = `${high} finding${high === 1 ? '' : 's'} need your decision`;
+						} else {
+							studio.appendLog(runId, 'Editorial pass applied. No high-severity findings.', 'ok');
+							step.detail = 'No blocking findings';
+						}
 					}
 					if (i === 7) {
 						book.cover = generateCover(book, { palette: 'midnight', motif: 'rings', typography: 'editorial' });
 						book.research = generateResearch(book);
-						step.detail = '3 directions · midnight / rings selected';
-						studio.appendLog(runId, 'Cover directions generated. Midnight / rings recommended.', 'ok');
+						step.detail = `${book.cover.palette} / ${book.cover.motif} · ${book.cover.typography}`;
+						studio.appendLog(runId, `Cover generated — ${book.cover.palette} / ${book.cover.motif}.`, 'ok');
 					}
 					if (i === 8) {
 						book.stage = 'editing';
@@ -255,6 +288,7 @@ async function execute(runId: string, bookId: string, kind: PipelineKind, option
 							const chapter = book.chapters.find((c) => c.id === id);
 							if (!chapter) continue;
 							chapter.content = generateChapterProse(book, chapter);
+							tokensThisStep += estimateTokens(chapter.content);
 							chapter.wordCount = countWords(chapter.content);
 							chapter.status = 'drafted';
 							chapter.scenes = chapter.scenes.map((s) => ({ ...s, status: 'drafted' }));
@@ -267,6 +301,7 @@ async function execute(runId: string, bookId: string, kind: PipelineKind, option
 					}
 					if (i === 2) {
 						book.craft = analyzeCraft(book);
+						tokensThisStep += estimateTokens(manuscriptText(book));
 						step.detail = `${book.craft.continuity.length} findings`;
 						studio.appendLog(runId, 'Continuity audit complete.', 'ok');
 					}
@@ -277,15 +312,22 @@ async function execute(runId: string, bookId: string, kind: PipelineKind, option
 					break;
 				}
 				case 'editorial': {
-					if (i === 0) step.detail = '42 entities · 18 invariants';
+					if (i === 0) {
+						const entities = book.bible.characters.length + book.bible.world.length;
+						const invariants = book.bible.canon.length;
+						step.detail = `${entities} entities · ${invariants} invariants`;
+					}
 					if (i === 1) {
-						step.detail = `${book.chapters.filter((c) => c.content).length} chapters line-edited`;
-						studio.appendLog(runId, 'Line edit complete. 318 suggestions applied.', 'ok');
+						const edited = book.chapters.filter((c) => c.content).length;
+						tokensThisStep += estimateTokens(manuscriptText(book));
+						step.detail = `${edited} chapter${edited === 1 ? '' : 's'} line-edited`;
+						studio.appendLog(runId, 'Line edit complete. Changes are listed in Craft.', 'ok');
 					}
 					if (i === 2) {
 						book.craft = analyzeCraft(book);
-						step.detail = `${book.craft.continuity.length} findings`;
-						studio.appendLog(runId, '3 continuity findings raised.', 'warn');
+						const findings = book.craft.continuity.length;
+						step.detail = `${findings} finding${findings === 1 ? '' : 's'}`;
+						studio.appendLog(runId, `${findings} continuity finding${findings === 1 ? '' : 's'} raised.`, findings ? 'warn' : 'ok');
 					}
 					if (i === 3) step.detail = 'Pacing report available in Craft';
 					if (i === 4) {
@@ -296,7 +338,12 @@ async function execute(runId: string, bookId: string, kind: PipelineKind, option
 					break;
 				}
 				case 'research': {
-					if (i === 0) step.detail = '6 market signals';
+					if (i === 0) {
+						book.research = generateResearch(book);
+						const signals = book.research.comps.length + book.research.keywords.length;
+						step.detail = `${signals} market signals`;
+						tokensThisStep += estimateTokens(JSON.stringify(book.research));
+					}
 					if (i === 1) {
 						book.research = generateResearch(book);
 						step.detail = `${book.research.comps.length} comparable titles`;
@@ -313,8 +360,9 @@ async function execute(runId: string, bookId: string, kind: PipelineKind, option
 					if (i === 0) step.detail = `${book.genre} · ${book.audience}`;
 					if (i === 1) {
 						book.cover = generateCover(book);
-						step.detail = '3 directions generated';
-						studio.appendLog(runId, 'Three cover directions generated.', 'ok');
+						step.detail = `${book.cover.palette} / ${book.cover.motif} direction`;
+						studio.appendLog(runId, 'A cover direction was generated from the brief.', 'ok');
+						tokensThisStep += estimateTokens(JSON.stringify(book.cover));
 					}
 					if (i === 2) {
 						book.cover = generateCover(book, { palette: 'midnight', motif: 'rings', typography: 'editorial' });
@@ -332,13 +380,15 @@ async function execute(runId: string, bookId: string, kind: PipelineKind, option
 					if (i === 1) step.detail = 'Acknowledgements, author note, also-by';
 					if (i === 2) {
 						book.stage = 'export';
-						step.detail = 'EPUB 3 · validation passed';
-						studio.appendLog(runId, 'EPUB 3 built and validated.', 'ok');
+						const drafted = book.chapters.filter((c) => c.content.trim()).length;
+						step.detail = drafted ? `EPUB 3 · ${drafted} chapters` : 'EPUB 3 · no manuscript yet';
+						studio.appendLog(runId, 'EPUB 3 package assembled.', drafted ? 'ok' : 'warn');
 					}
 					if (i === 3) step.detail = `${book.trimSize} · print-ready`;
 					if (i === 4) {
-						step.detail = '0 errors · 0 warnings';
-						studio.appendLog(runId, 'Validation passed with 0 errors.', 'ok');
+						const missing = book.chapters.filter((c) => !c.content.trim()).length;
+						step.detail = missing ? `${missing} chapter${missing === 1 ? '' : 's'} still empty` : 'All chapters present';
+						studio.appendLog(runId, missing ? `${missing} chapter${missing === 1 ? '' : 's'} have no manuscript text.` : 'Every chapter has manuscript text.', missing ? 'warn' : 'ok');
 					}
 					break;
 				}
@@ -346,10 +396,11 @@ async function execute(runId: string, bookId: string, kind: PipelineKind, option
 
 			step.status = 'done';
 			recountBook(book);
+			const costThisStep = (tokensThisStep / 1000) * (NAIRA_PER_1K_TOKENS[run.model] ?? 4);
 			studio.updateRun(runId, {
 				progress: Math.round(((i + 1) / run.steps.length) * 100),
-				cost: Number((run.cost + 0.42 + Math.random() * 0.8).toFixed(2)),
-				tokens: run.tokens + 18_000 + Math.round(Math.random() * 12_000)
+				cost: Number((run.cost + costThisStep).toFixed(2)),
+				tokens: run.tokens + tokensThisStep
 			});
 			studio.persist();
 		}
@@ -383,27 +434,34 @@ export function resumeRun(runId: string) {
 	run.steps.forEach((s) => {
 		if (s.status === 'running' || s.status === 'pending') s.status = 'done';
 	});
-	studio.appendLog(runId, 'Human decision recorded: add provenance scene to Ch 9 and re-run checks.', 'info');
+	studio.appendLog(runId, 'Human decision recorded: resume the run and re-check canon.', 'info');
 	setTimeout(() => {
+		let tokens = 0;
 		if (book) {
+			tokens = estimateTokens(manuscriptText(book));
 			book.craft = analyzeCraft(book);
 			book.stage = 'editing';
 			recountBook(book);
 		}
+		const findings = book?.craft.continuity.length ?? 0;
 		studio.updateRun(runId, {
 			status: 'complete',
 			progress: 100,
 			finishedAt: new Date().toISOString(),
-			cost: Number((run.cost + 1.18).toFixed(2)),
-			tokens: run.tokens + 22_400
+			cost: Number((run.cost + (tokens / 1000) * (NAIRA_PER_1K_TOKENS[run.model] ?? 4)).toFixed(2)),
+			tokens: run.tokens + tokens
 		});
-		studio.appendLog(runId, 'Provenance scene added. Continuity audit clean. Run complete.', 'ok');
+		studio.appendLog(
+			runId,
+			findings ? `Checks re-run. ${findings} finding${findings === 1 ? '' : 's'} still open.` : 'Checks re-run. Canon is clean.',
+			findings ? 'warn' : 'ok'
+		);
 		studio.addActivity({
 			kind: 'edit',
-			title: 'Continuity finding resolved',
-			detail: 'Provenance scene added to Ch 9. Editorial pass complete.',
+			title: 'Run resumed by the operator',
+			detail: findings ? `${findings} continuity finding${findings === 1 ? '' : 's'} remain open.` : 'Canon audit clean after re-check.',
 			bookId: run.bookId
 		});
-		studio.notify('Editorial pass completed');
+		studio.notify(findings ? 'Editorial pass finished with open findings' : 'Editorial pass completed');
 	}, 1800);
 }

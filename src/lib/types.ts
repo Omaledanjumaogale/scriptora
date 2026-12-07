@@ -208,6 +208,8 @@ export interface AgentRun {
 	bookId: string;
 	bookTitle: string;
 	pipeline: string;
+	/** Pipeline kind that produced the run: the specialist roster keys off it. */
+	kind?: 'full-book' | 'blueprint' | 'draft' | 'chapters' | 'editorial' | 'research' | 'design' | 'export';
 	status: 'queued' | 'running' | 'paused' | 'complete' | 'failed';
 	progress: number;
 	startedAt: string;
@@ -226,19 +228,6 @@ export interface Activity {
 	detail: string;
 	at: string;
 	bookId?: string;
-}
-
-/** A wallet debit receipt. Amount is in naira; the platform is NGN-only. */
-export interface Invoice {
-	id: string;
-	number: string;
-	date: string;
-	amount: number;
-	currency: 'NGN';
-	status: 'paid' | 'due' | 'void';
-	description: string;
-	/** E-WIN wallet quote id when the debit went through the central bridge. */
-	quoteId?: string;
 }
 
 /** Per-account product preferences, synced with the workspace. */
@@ -281,8 +270,12 @@ export interface Purchase {
 	amountKobo: number;
 	currency: 'NGN';
 	at: string;
-	mode: 'wallet' | 'granted';
+	/** 'wallet' = settled from the E-WIN central wallet; 'admin' = operator pass. */
+	mode: 'wallet' | 'admin';
+	/** Set when settled from the central wallet: the quote that debited it. */
 	quoteId?: string;
+	/** Wallet reference (or the operator-pass marker) shown on the receipt. */
+	receipt?: string;
 	/** Set when this purchase generated downline compensation. */
 	commissionKobo?: number;
 }
@@ -321,9 +314,6 @@ export interface Workspace {
 	status: 'active' | 'trialing' | 'past_due';
 	booksThisMonth: number;
 	wordsThisMonth: number;
-	aiCreditsUsed: number;
-	aiCreditsTotal: number;
-	invoices: Invoice[];
 	providers: { id: string; name: string; connected: boolean; models: string[]; lastUsed?: string }[];
 }
 
@@ -337,7 +327,8 @@ export interface AppState {
 	createdAt: string;
 	updatedAt?: string;
 	syncKey?: string;
-	source?: 'seed' | 'mock' | 'live' | 'imported' | 'empty';
+	/** Where this workspace payload was last written from (audit tag only). */
+	source?: 'empty' | 'live' | 'imported';
 	/** Product preferences (theme, reading, workflow, notifications). */
 	preferences?: Preferences;
 	/** Paid/granted download entitlements, newest first. */

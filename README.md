@@ -3,19 +3,17 @@
 **The enterprise AI publishing studio.** Concept → blueprint → outline → draft →
 editorial → cover → EPUB/print. One governed pipeline, with a human at every gate.
 
-Scriptora harmonizes the strongest ideas from Smithbook and seven open-source
-book-production systems into a single studio: a locked story bible, twelve
-specialist agents, scene-level craft protocols, market intelligence, a real
-cover-design system and production-grade export.
-
-![Scriptora landing page](docs/scriptora-landing.png)
+Scriptora harmonizes the strongest ideas from seven open-source book-production
+systems into a single studio: a locked story bible, twelve specialist agents,
+scene-level craft protocols, market intelligence, a real cover-design system and
+production-grade export.
 
 **Live:** [scriptora.ewinproject.org](https://scriptora.ewinproject.org) ·
 **Admin:** [scriptora.ewinproject.org/admin](https://scriptora.ewinproject.org/admin) ·
 **Ecosystem:** [ewinproject.org/ecosystem](https://ewinproject.org/ecosystem)
 
 > **Billing (NGN only):** **₦5,000 per complete e-book** — reading is free for the first **3 pages**, then a single unlock releases the full manuscript plus every download format (EPUB 3, print PDF, Markdown, HTML, TXT, JSON, DOCX). The unlock is debited from the reader's **E-WIN central wallet** (quote → hold → release, auto-refund on a failed build). There is no subscription and no second price anywhere in the product.
-> **Access:** production sign-in is OAuth-only (Google, GitHub) plus E-WIN hub SSO ticket redemption (`/api/sso/start?platform=scriptora`). The super-admin console at `/admin` is gated by a server-verified session (12-hour, HMAC-signed) and only the operator identity configured in `SUPER_ADMIN_EMAIL` can open it. Transactional email is delivered from the edge via Resend; the AI model registry (AGNES → OpenAI → Studio Engine fallback chain, naira-denominated cost caps) is server-authoritative.
+> **Access:** email + password is the primary sign-in (`/api/auth/register`, `/api/auth/login`), alongside Google, GitHub and E-WIN hub SSO ticket redemption (`/api/auth/hub/callback`). Passwords are hashed with PBKDF2-SHA256 (100,000 iterations, per-user salt) and never leave the Worker. The super-admin console at `/admin` is gated by a server-verified session (12-hour, HMAC-signed) and only the operator identity configured in `SUPER_ADMIN_EMAIL` can open it. Transactional email is delivered from the edge via Resend; the AI model registry (AGNES → OpenAI → Studio Engine fallback chain, naira-denominated cost caps) is server-authoritative.
 > **Referrals:** every account carries an E-WIN user ID. When someone it invited generates and pays for an e-book, **25% of the ₦5,000 (₦1,250)** is credited to the inviter's wallet automatically — continuously, for every paid book, with an idempotent ledger in R2 that survives a Convex outage.
 
 ---
@@ -45,22 +43,24 @@ A fresh account starts from a genuinely **empty workspace** — no sample books,
 no sample invoices, no invented activity. The overview shows the Brief → Draft →
 Unlock path until the first book exists.
 
-1. `StudioStore` loads cached state immediately (no blank screen, no demo data).
+1. `StudioStore` loads cached state immediately (no blank screen, no sample data).
 2. `/api/auth/session` resolves Google/GitHub/hub sign-in server-side.
 3. `/api/state` pulls the account's Convex `studioStates` document by workspace key.
-4. If the document exists it replaces local state; if not, the current empty
-   workspace is uploaded as the new account seed.
+4. If the document exists it replaces local state; if not, the empty workspace
+   is written up as this account's first document.
 5. Every edit is debounced to Convex **and** mirrored to R2, so the workspace
    reopens intact while Convex is unavailable and re-syncs automatically when
    the deployment returns.
 
 ### Sign-in
 
-`/login` offers **Continue with Google**, **Continue with GitHub** and **Continue with E-WIN**.
-OAuth codes are exchanged on the server; the browser receives only an HMAC-signed,
-HttpOnly session cookie. There is no password or email shortcut in production.
-An invite link (`/login?ref=CODE`) is captured before the OAuth round-trip and
-linked to the new account once, server-side.
+`/login` offers **email + password** first (create an account or sign in), then
+**Continue with Google**, **Continue with GitHub** and **Continue with E-WIN** as
+alternatives. OAuth codes are exchanged on the server; the browser receives only
+an HMAC-signed, HttpOnly session cookie. Passwords are stored as
+`pbkdf2$<iterations>$<salt>$<hash>` and verified in constant time.
+An invite link (`/login?ref=CODE`) is captured before sign-up or the OAuth
+round-trip and linked to the new account once, server-side.
 
 ### Preferences, notifications and reading
 
@@ -95,8 +95,6 @@ opens standalone with the manifest `display: standalone`.
 | Billing | ₦5,000-per-e-book model, live E-WIN central wallet balance, debit ledger |
 | Settings | Workspace, members, provider routing, protocol defaults, exports |
 
-![Scriptora chapter editor](docs/scriptora-chapter.png)
-
 ### Production pipeline
 
 `full-book`, `blueprint`, `draft`, `chapters`, `editorial`, `research`, `design`, `export`
@@ -112,7 +110,7 @@ Every run records:
 
 | Source | Adopted |
 | --- | --- |
-| **Smithbook** (observed live via REA) | Guided manuscript studio, conversational brief intake, chapter ledger, premium editorial feel, billing/onboarding flow |
+| **Reference products** (public UX study) | Guided manuscript studio, conversational brief intake, chapter ledger, premium editorial feel, billing/onboarding flow |
 | **AI-Book-Generator** | Multi-provider routing, agent mode, streaming progress, cover generation, multi-format export |
 | **LibriScribe** | Specialist agents (`concept`, `outliner`, `chapter_writer`, `character`, `worldbuilding`, `editor`, `fact_checker`, `plagiarism`, `style`), narrative graph and canon invariants |
 | **book-generator** | KDP market analysis, topic/comp scoring, cover pipeline, front/back matter, compile-and-validate export |
@@ -161,10 +159,10 @@ nonfiction protocols for business, self-help, essay and how-to books:
 | Email | Resend from `no-reply@ewinproject.org` |
 | Wallet | E-WIN central wallet bridge (HMAC-SHA256, idempotent per quote) |
 | Agent OS | GuruBot console relay (`/api/admin/gurubot`, token held server-side) |
-| Auth | Google + GitHub OAuth, HMAC-signed HttpOnly sessions |
+| Auth | Email/password (PBKDF2-SHA256) + Google/GitHub OAuth + E-WIN hub SSO, HMAC-signed HttpOnly sessions |
 | Deploy | `@sveltejs/adapter-cloudflare` → Cloudflare Pages |
 | Export | JSZip EPUB 3, print-ready HTML/PDF, Markdown, HTML, TXT, JSON, DOCX-compatible |
-| Research | REA 6.4 runtime observation of smithbook.com + source inspection of seven repos |
+| Research | Source inspection of seven open-source book-production systems (see `research/README.md`) |
 
 ### Live stack
 
@@ -183,10 +181,13 @@ Server routes:
 
 | Route | Purpose |
 | --- | --- |
+| `POST /api/auth/register` · `/api/auth/login` · `/api/auth/logout` | Email + password accounts |
 | `GET /api/auth/google` · `/github` | Start OAuth with signed state cookie |
-| `GET /api/auth/*/callback` | Exchange code, issue session, send welcome email |
+| `GET /api/auth/*/callback` · `/api/auth/hub/callback` | Exchange code, issue session, send welcome email |
 | `GET /api/auth/session` | Current live user + integration presence |
-| `GET/POST /api/state` | Pull/push Convex workspace state |
+| `GET/POST /api/state` | Pull/push the workspace document (R2 payload + Convex pointer) |
+| `GET /api/wallet/balance` | Live E-WIN central wallet balance for the signed-in account |
+| `GET /api/admin/state` · `/api/admin/users` | Operator workspace list and account directory |
 | `POST /api/ai/chapter` | Authenticated AGNES generation with deterministic fallback |
 | `POST /api/admin/login` | Super-admin session (`ADMIN_SESSION_SECRET`) |
 | `GET /api/admin/data` | Live Convex overview + integration matrix |
@@ -265,7 +266,7 @@ src/
     types.ts                 domain model
     engine.ts                deterministic concept/outline/prose/research/craft/cover
     pipeline.ts              auditable agent pipelines
-    seed.ts                  empty workspace factory (no sample content)
+    initial-state.ts         empty workspace factory (no sample content)
     store.svelte.ts          reactive store + local/live Convex sync
     export.ts                EPUB 3, print, Markdown, HTML
     components/              shell, covers, icons, charts, runs, modals
@@ -278,37 +279,30 @@ src/
       books/[id]/            book workspace
 convex/                      schema, state, AI, email, HTTP actions
 research/
-  README.md                  evidence and source notes
-  rea/                       REA observation artifacts
+  README.md                  source notes and synthesis decisions
 ```
 
 ---
 
 ## Evidence and method
 
-Smithbook is Cloudflare-protected and blocks ordinary fetches. The live product
-was observed with **REA 6.4** (`rea capture-browser-scenario`) using Playwright
-Chromium, capturing DOM, accessibility tree, screenshots and network/console
-events for:
+Seven open-source book-production systems were inspected for agent architecture,
+prompts, protocols, export formats and market analysis. The synthesis decisions
+that survived into production are recorded in
+[`research/README.md`](research/README.md); no third-party content is reproduced.
 
-- `https://smithbook.com/`
-- `https://writer.smithbook.com/makemybook`
-
-Artifacts live in [`research/rea/`](research/rea). The seven repository sources
-were cloned and inspected for agent architecture, prompts, protocols, export
-formats and market analysis. See [`research/README.md`](research/README.md).
-
-The app keeps a deterministic local engine so every flow remains reproducible
-offline and in review. When a live session is present, Convex becomes
-authoritative and chapter generation can call AGNES; if the provider fails, the
-UI falls back to the deterministic engine rather than blocking the manuscript.
+The studio keeps a deterministic engine so every flow stays reproducible offline
+and in review. When a live session is present the Convex control plane and R2
+become authoritative and chapter generation calls AGNES; if the provider fails,
+the studio falls back to the deterministic engine rather than blocking the
+manuscript.
 
 ---
 
 ## Rights
 
-All example titles, characters, prose and covers shown on the marketing site are
-original synthetic content created for this project. No Smithbook or repository
-content is reproduced.
+All titles, characters, prose and covers shown on the marketing site are
+original synthetic content created for this project. No third-party content is
+reproduced.
 
 **Scriptora** — built 2026.

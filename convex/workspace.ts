@@ -15,8 +15,8 @@ export const byName = query({
 });
 
 /**
- * Idempotent bootstrap for a fresh deployment. Creates the enterprise
- * workspace the demo signs into, then returns its id.
+ * Idempotent bootstrap for a fresh deployment: creates one workspace and
+ * its owner, then returns the workspace id.
  */
 export const bootstrap = mutation({
 	args: {
@@ -34,9 +34,9 @@ export const bootstrap = mutation({
 		const workspaceId = await ctx.db.insert('workspaces', {
 			name: args.name,
 			initials: args.initials,
-			plan: 'enterprise',
+			plan: 'per-book',
 			status: 'active',
-			seats: 10,
+			seats: 5,
 			seatsUsed: 1,
 			aiCreditsUsed: 0,
 			aiCreditsTotal: 100,

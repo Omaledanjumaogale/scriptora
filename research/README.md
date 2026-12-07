@@ -1,78 +1,47 @@
-# Research notes
+# Research notes (historical)
 
-## Live observation (REA 6.4)
+These notes record the landscape study that shaped Scriptora's architecture.
+They are kept for provenance. None of the material below is used at runtime:
+Scriptora ships a deterministic studio engine plus the live AGNES provider,
+and contains no copied third-party content.
 
-Smithbook is behind Cloudflare and rejects ordinary HTML fetches. I used the
-installed REA runtime observer:
+## Reference product observation
 
-```bash
-rea capture-browser-scenario --input-json <scenario.json>
-```
+Smithbook is behind Cloudflare and rejects ordinary HTML fetches, so the
+installed REA runtime observer (`rea capture-browser-scenario`) was used with
+Playwright Chromium in launch mode and `capture.at_end` (screenshot, DOM,
+accessibility, URL, storage) plus `capture.events` (console, page errors,
+network).
 
-Playwright Chromium (`ms-playwright/chromium-1248/chrome-win64/chrome.exe`) in
-launch mode, with:
+- Marketing site: guided book-production pitch, testimonial embed, pricing and
+  a "make my book" funnel.
+- Writer app: conversational intake assistant and a manuscript workspace.
 
-- `capture.at_end`: screenshot, DOM, accessibility, URL, storage
-- `capture.events`: console, page errors, network, request failures
-- actions: `goto`, scroll, wait
-
-Captured targets:
-
-| Target | Artifact | Result |
-| --- | --- | --- |
-| `https://smithbook.com/` | `smithbook-*.{json,png,html,txt}` | 808 network/console events, full DOM (337 KB), accessibility tree, screenshot |
-| `https://writer.smithbook.com/makemybook` | `writer-*.{json,png,html,txt}` | screenshot, DOM, accessibility, URL, console |
-
-REA returned `cleanup_incomplete` after capture but preserved a valid
-`partial_observation`; all UI evidence was retained. The marketing site showed a
-guided book-production pitch, testimonial embed, pricing and a "make my book"
-funnel. The writer app exposed a conversational intake assistant ("Alex") and a
-manuscript workspace. Those flows informed the onboarding, brief intake,
-chapter ledger and editorial pacing in Scriptora.
-
-Files:
-
-- `rea/smithbook.png` — above-the-fold marketing capture
-- `rea/smithbook-dom.html` — rendered DOM
-- `rea/smithbook-a11y.txt` — accessibility tree
-- `rea/smithbook-evidence.json` — full event envelope
-- `rea/writer.png`, `rea/writer-dom.html`, `rea/writer-a11y.txt`, `rea/writer-evidence.json`
+Screenshots, DOM dumps and event envelopes are not committed; they were
+reference evidence only and are reproducible from the public sites.
 
 ## Source repositories inspected
 
-Cloned under `repos/` (gitignored) and read for architecture, prompts and export
-behavior:
-
-1. **AI-Book-Generator / ai-book-generator** — multi-provider routing, agent
-   mode, streaming, cover generation, multi-format export.
-2. **awesome-ai-book-writing** — catalog of book-writing prompts, tools and
-   workflows.
-3. **book-generator** — KDP market/topic analysis, cover pipeline, front/back
-   matter, compile script, validation.
+1. **ai-book-generator** — multi-provider routing, agent mode, streaming,
+   cover generation, multi-format export.
+2. **awesome-ai-book-writing** — catalogue of book-writing prompts and tools.
+3. **book-generator** — KDP market analysis, cover pipeline, front/back matter.
 4. **bookwriter** — outline-first generation, chapter targets, revision passes.
-5. **libriscribe** — specialist agent set, narrative graph, canon invariants,
-   research, editing and fact-checking.
-6. **writing-template-for-ai** — `BOOK_BLUEPRINT.md`, genre routing and five
+5. **libriscribe** — specialist agents, narrative graph, canon invariants.
+6. **writing-template-for-ai** — `BOOK_BLUEPRINT.md`, genre routing and the
    prose protocols (AI-ism suppression, semantic gradient, Yorke architecture,
    character hierarchy, fractal scene architecture).
-7. **book-generator / other export scripts** — EPUB/PDF assembly conventions.
 
-## Synthesis decisions
+## Synthesis decisions that survived into production
 
 - One **governed pipeline** rather than a prompt box: stage gates, run logs,
-  model routing, cost caps, audit feed.
-- A **story bible + canon invariants** as the spine; every chapter is audited
-  against it before export.
+  model routing, cost caps and an audit feed.
+- A **story bible + canon invariants** as the spine; chapters are audited
+  against canon before export.
 - **Genre routing**: fiction protocols only for fiction; nonfiction gets
   practice/evidence protocols.
-- **Real deliverables**: EPUB 3, print HTML/PDF, Markdown, HTML, TXT, JSON.
+- **Real deliverables**: EPUB 3, print PDF, Markdown, HTML, TXT and JSON.
 - **Human authority**: blueprint, high-severity continuity, cover and release
-  cannot be approved by an agent.
-- **Enterprise packaging**: $5,000/year plan, ten seats, unlimited books,
-  provider routing and transparent spend.
-
-## Limitations
-
-- The demo engine is deterministic and local. It does not call an LLM.
-- Convex is schema-ready but not deployed; the demo persists to localStorage.
-- Smithbook screenshots are reference evidence only; no content is copied.
+  are never approved by an agent.
+- **Billing**: one ₦5,000 unlock per completed e-book, debited from the E-WIN
+  central wallet; 25% referral credit to the inviter.

@@ -18,16 +18,16 @@ import Icon from '$lib/components/Icon.svelte';
 			<span class="flex h-8 w-8 items-center justify-center rounded-lg bg-gradient-to-br from-gold to-gold-deep text-[#201607]">
 				<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 3h11a3 3 0 0 1 3 3v15H8a3 3 0 0 1-3-3z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>
 			</span>
-			<span class="font-display text-[19px]">Scriptora</span>
+			<span class="font-display text-[1.18rem]">Scriptora</span>
 		</a>
 	</header>
 
 	<main class="relative z-10 mx-auto flex w-full max-w-[560px] flex-1 flex-col justify-center px-5 py-16">
 		<p class="eyebrow">{page.status === 404 ? 'Page not found' : `Error ${page.status}`}</p>
-		<h1 class="mt-2 font-display text-[36px] leading-tight">
+		<h1 class="mt-2 font-display text-[2.25rem] leading-tight">
 			{page.status === 404 ? 'This page is not in the archive.' : 'The studio hit an unexpected page.'}
 		</h1>
-		<p class="mt-3 text-[13px] leading-relaxed text-muted">
+		<p class="mt-3 text-[0.94rem] leading-relaxed text-muted">
 			{#if page.status === 404}
 				The address <span class="mono text-ink/80">{page.url.pathname}</span> does not match any manuscript, route or
 				export in Scriptora. If you followed a link to a book created in another session, open the library and pick it
@@ -43,8 +43,8 @@ import Icon from '$lib/components/Icon.svelte';
 			<a href="/" class="btn btn-ghost"><Icon name="home" size={15} /> Home</a>
 		</div>
 		<div class="mt-10 rounded-xl border border-line bg-white/[0.02] p-4">
-			<p class="text-[10px] uppercase tracking-[0.12em] text-faint">Ecosystem</p>
-			<p class="mt-1.5 text-[11.5px] leading-relaxed text-muted">
+			<p class="text-[0.82rem] uppercase tracking-[0.12em] text-faint">Ecosystem</p>
+			<p class="mt-1.5 text-[0.88rem] leading-relaxed text-muted">
 				Scriptora is part of the
 				<a class="text-gold hover:underline" href="https://ewinproject.org" target="_blank" rel="noreferrer">E-WIN Project Ecosystem</a>.
 				If the service is temporarily limited, the static shell and this recovery page keep navigation available.

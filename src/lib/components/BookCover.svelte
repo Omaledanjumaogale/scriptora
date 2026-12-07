@@ -8,10 +8,12 @@ interface Props {
 	subtitle?: string;
 	author?: string;
 	size?: 'xs' | 'sm' | 'md' | 'lg' | 'xl';
+	/** Explicit pixel width. Lets a cover fill a narrow slot without overflowing it. */
+	width?: number;
 	class?: string;
 }
 
-let { book, cover, title = '', subtitle = '', author = '', size = 'md', class: className = '' }: Props = $props();
+let { book, cover, title = '', subtitle = '', author = '', size = 'md', width, class: className = '' }: Props = $props();
 
 const c = $derived(cover ?? book?.cover);
 const t = $derived(title || book?.title || 'Untitled');
@@ -19,7 +21,7 @@ const s = $derived(subtitle || book?.subtitle || '');
 const a = $derived(author || book?.author || '');
 
 const widths = { xs: 64, sm: 120, md: 210, lg: 300, xl: 380 };
-const w = $derived(widths[size]);
+const w = $derived(width ?? widths[size]);
 const h = $derived(Math.round(w * 1.5));
 
 const palettes = {
@@ -35,11 +37,10 @@ const p = $derived(palettes[c?.palette ?? 'midnight']);
 const motif = $derived(c?.motif ?? 'rings');
 const type = $derived(c?.typography ?? 'editorial');
 
-const titleSize = $derived(
-	size === 'xs' ? 7 : size === 'sm' ? 12 : size === 'md' ? 20 : size === 'lg' ? 27 : 34
-);
-const subSize = $derived(size === 'xs' ? 4 : size === 'sm' ? 6.5 : size === 'md' ? 9.5 : size === 'lg' ? 12 : 15);
-const authorSize = $derived(size === 'xs' ? 4 : size === 'sm' ? 6 : size === 'md' ? 8 : size === 'lg' ? 10 : 12);
+// Typography scales with the rendered width, so a cover never overflows its slot.
+const titleSize = $derived(Math.round(w * 0.095 * 10) / 10);
+const subSize = $derived(Math.round(w * 0.046 * 10) / 10);
+const authorSize = $derived(Math.round(w * 0.038 * 10) / 10);
 </script>
 
 <div

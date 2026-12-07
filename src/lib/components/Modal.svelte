@@ -36,7 +36,7 @@ function close() {
 		>
 			<div class="flex items-start justify-between gap-4 border-b border-line px-5 py-4">
 				<div>
-					<h2 class="text-[15px] font-semibold text-ink">{title}</h2>
+					<h2 class="text-[0.96rem] font-semibold text-ink">{title}</h2>
 					{#if subtitle}<p class="mt-0.5 text-xs text-muted">{subtitle}</p>{/if}
 				</div>
 				<button class="btn btn-ghost -mr-1 -mt-1 p-2" onclick={close} aria-label="Close">

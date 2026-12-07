@@ -14,7 +14,7 @@ const tone = $derived(
 
 {#if studio.toast}
 	<div
-		class="fixed bottom-5 left-1/2 z-[60] flex -translate-x-1/2 items-center gap-2.5 rounded-xl border px-4 py-3 text-[13px] shadow-2xl [margin-bottom:env(safe-area-inset-bottom)] {tone}"
+		class="fixed bottom-5 left-1/2 z-[60] flex -translate-x-1/2 items-center gap-2.5 rounded-xl border px-4 py-3 text-[0.94rem] shadow-2xl [margin-bottom:env(safe-area-inset-bottom)] {tone}"
 		transition:fly={{ y: 16, duration: 220 }}
 		role="status"
 	>

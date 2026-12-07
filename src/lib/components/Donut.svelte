@@ -30,6 +30,6 @@ const pct = $derived(Math.max(0, Math.min(100, value)));
 	</svg>
 	<div class="absolute inset-0 flex flex-col items-center justify-center">
 		<span class="font-display text-xl leading-none text-ink">{Math.round(pct)}</span>
-		{#if label}<span class="mt-1 text-[9px] uppercase tracking-[0.14em] text-faint">{label}</span>{/if}
+		{#if label}<span class="mt-1 text-[0.78rem] uppercase tracking-[0.14em] text-faint">{label}</span>{/if}
 	</div>
 </div>

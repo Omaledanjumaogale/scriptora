@@ -31,7 +31,7 @@ function go(href: string) {
 	<div class="mx-auto grid max-w-[520px] grid-cols-5 items-end px-2 pt-1.5">
 		{#each tabs.slice(0, 2) as tab}
 			<button
-				class="group flex flex-col items-center gap-1 rounded-lg py-1.5 text-[9px] transition {active(tab.href, tab.exact) ? 'text-gold' : 'text-faint active:text-ink'}"
+				class="mobile-tab group flex min-h-[48px] flex-col items-center gap-1 rounded-lg py-1.5 text-[0.78rem] transition {active(tab.href, tab.exact) ? 'text-gold' : 'text-faint'}"
 				onclick={() => go(tab.href)}
 				aria-current={active(tab.href, tab.exact) ? 'page' : undefined}
 			>
@@ -55,7 +55,7 @@ function go(href: string) {
 
 		{#each tabs.slice(2) as tab}
 			<button
-				class="group flex flex-col items-center gap-1 rounded-lg py-1.5 text-[9px] transition {active(tab.href) ? 'text-gold' : 'text-faint active:text-ink'}"
+				class="mobile-tab group flex min-h-[48px] flex-col items-center gap-1 rounded-lg py-1.5 text-[0.78rem] transition {active(tab.href) ? 'text-gold' : 'text-faint'}"
 				onclick={() => go(tab.href)}
 				aria-current={active(tab.href) ? 'page' : undefined}
 			>

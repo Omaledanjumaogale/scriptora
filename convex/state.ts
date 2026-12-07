@@ -30,7 +30,7 @@ export const upsert = internalMutation({
 		sizeBytes: v.optional(v.number()),
 		bookCount: v.optional(v.number()),
 		wordCount: v.optional(v.number()),
-		source: v.optional(v.union(v.literal('seed'), v.literal('live'), v.literal('imported')))
+		source: v.optional(v.union(v.literal('live'), v.literal('imported'), v.literal('empty')))
 	},
 	handler: async (ctx, args) => {
 		const now = new Date().toISOString();

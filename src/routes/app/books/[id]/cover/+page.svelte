@@ -122,7 +122,7 @@ async function archiveCover() {
 					<BookCover book={book} size="md" />
 				</div>
 			</div>
-			<div class="absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full border border-line bg-panel/90 px-3 py-1.5 text-[9.5px] text-faint backdrop-blur">
+			<div class="absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full border border-line bg-panel/90 px-3 py-1.5 text-[0.8rem] text-faint backdrop-blur">
 				{book.trimSize} · 300 dpi · print-safe palette
 			</div>
 		</div>
@@ -130,51 +130,51 @@ async function archiveCover() {
 		<!-- controls -->
 		<div class="space-y-4">
 			<div class="card p-4">
-				<p class="text-[10px] font-semibold uppercase tracking-[0.12em] text-faint">Palette</p>
+				<p class="text-[0.82rem] font-semibold uppercase tracking-[0.12em] text-faint">Palette</p>
 				<div class="mt-2.5 grid grid-cols-3 gap-2">
 					{#each palettes as p}
 						<button class="rounded-lg border p-2 text-left transition {book.cover.palette === p.key ? 'border-gold/50 bg-gold/[0.06]' : 'border-line hover:border-line-strong'}" onclick={() => set('palette', p.key)}>
 							<span class="flex h-5 overflow-hidden rounded">
 								{#each p.colors as color}<span class="flex-1" style="background:{color}"></span>{/each}
 							</span>
-							<span class="mt-1.5 block text-[9.5px] {book.cover.palette === p.key ? 'text-gold' : 'text-muted'}">{p.label}</span>
+							<span class="mt-1.5 block text-[0.8rem] {book.cover.palette === p.key ? 'text-gold' : 'text-muted'}">{p.label}</span>
 						</button>
 					{/each}
 				</div>
 			</div>
 
 			<div class="card p-4">
-				<p class="text-[10px] font-semibold uppercase tracking-[0.12em] text-faint">Motif</p>
+				<p class="text-[0.82rem] font-semibold uppercase tracking-[0.12em] text-faint">Motif</p>
 				<div class="mt-2.5 grid grid-cols-3 gap-1.5">
 					{#each motifs as m}
-						<button class="chip justify-center !text-[9.5px] capitalize {book.cover.motif === m ? 'chip-gold' : ''}" onclick={() => set('motif', m)}>{m}</button>
+						<button class="chip justify-center !text-[0.8rem] capitalize {book.cover.motif === m ? 'chip-gold' : ''}" onclick={() => set('motif', m)}>{m}</button>
 					{/each}
 				</div>
 			</div>
 
 			<div class="card p-4">
-				<p class="text-[10px] font-semibold uppercase tracking-[0.12em] text-faint">Typography</p>
+				<p class="text-[0.82rem] font-semibold uppercase tracking-[0.12em] text-faint">Typography</p>
 				<div class="mt-2.5 grid grid-cols-2 gap-1.5">
 					{#each types as t}
-						<button class="rounded-md border px-2 py-2 text-[9.5px] capitalize transition {book.cover.typography === t ? 'border-gold/50 bg-gold/[0.06] text-gold' : 'border-line text-muted hover:border-line-strong'}" onclick={() => set('typography', t)}>{t}</button>
+						<button class="rounded-md border px-2 py-2 text-[0.8rem] capitalize transition {book.cover.typography === t ? 'border-gold/50 bg-gold/[0.06] text-gold' : 'border-line text-muted hover:border-line-strong'}" onclick={() => set('typography', t)}>{t}</button>
 					{/each}
 				</div>
 			</div>
 
 			<div class="card p-4">
-				<p class="text-[10px] font-semibold uppercase tracking-[0.12em] text-faint">Cover copy</p>
+				<p class="text-[0.82rem] font-semibold uppercase tracking-[0.12em] text-faint">Cover copy</p>
 				<div class="mt-2 space-y-2.5">
 					<div>
-						<label class="label !text-[9px]" for="tag">Tagline</label>
-						<input id="tag" class="input !py-1.5 !text-[11px]" bind:value={book.cover.tagline} onchange={() => studio.setCover(book.id, {})} />
+						<label class="label !text-[0.78rem]" for="tag">Tagline</label>
+						<input id="tag" class="input !py-1.5 !text-[0.86rem]" bind:value={book.cover.tagline} onchange={() => studio.setCover(book.id, {})} />
 					</div>
 					<div>
-						<label class="label !text-[9px]" for="imprint">Imprint</label>
-						<input id="imprint" class="input !py-1.5 !text-[11px]" bind:value={book.cover.imprint} onchange={() => studio.setCover(book.id, {})} />
+						<label class="label !text-[0.78rem]" for="imprint">Imprint</label>
+						<input id="imprint" class="input !py-1.5 !text-[0.86rem]" bind:value={book.cover.imprint} onchange={() => studio.setCover(book.id, {})} />
 					</div>
 					<div>
-						<label class="label !text-[9px]" for="spine">Spine text</label>
-						<input id="spine" class="input !py-1.5 !text-[11px]" bind:value={book.cover.spineText} onchange={() => studio.setCover(book.id, {})} />
+						<label class="label !text-[0.78rem]" for="spine">Spine text</label>
+						<input id="spine" class="input !py-1.5 !text-[0.86rem]" bind:value={book.cover.spineText} onchange={() => studio.setCover(book.id, {})} />
 					</div>
 				</div>
 			</div>
@@ -185,24 +185,24 @@ async function archiveCover() {
 	<div class="mt-5 grid gap-5 lg:grid-cols-[1.2fr_.8fr]">
 		<div class="card p-5">
 			<div class="flex items-center justify-between">
-				<h2 class="font-display text-[19px] text-ink">Back cover & positioning copy</h2>
-				<span class="chip !text-[9px]">Editable</span>
+				<h2 class="font-display text-[1.18rem] text-ink">Back cover & positioning copy</h2>
+				<span class="chip !text-[0.78rem]">Editable</span>
 			</div>
-			<textarea class="textarea mt-3 min-h-[220px] font-display !text-[13px] !leading-[1.8]" bind:value={book.cover.backCopy} onchange={() => studio.setCover(book.id, {})}></textarea>
-			<p class="mt-2 text-[10px] text-faint">{(book.cover.backCopy.match(/\b\w+\b/g) ?? []).length} words · recommended 120–180 for back cover</p>
+			<textarea class="textarea mt-3 min-h-[220px] font-display !text-[0.94rem] !leading-[1.8]" bind:value={book.cover.backCopy} onchange={() => studio.setCover(book.id, {})}></textarea>
+			<p class="mt-2 text-[0.82rem] text-faint">{(book.cover.backCopy.match(/\b\w+\b/g) ?? []).length} words · recommended 120–180 for back cover</p>
 		</div>
 		<div class="card p-5">
-			<h2 class="font-display text-[19px] text-ink">Cover audit</h2>
+			<h2 class="font-display text-[1.18rem] text-ink">Cover audit</h2>
 			<div class="mt-3 space-y-3">
 				{#each [['Title legible at thumbnail', 96, 'teal'], ['Palette contrast (WCAG AA)', 88, 'teal'], ['Series consistency', 92, 'gold'], ['Genre signal strength', 84, 'gold'], ['Print-safe (CMYK gamut)', 90, 'teal']] as [label, score, tone]}
 					<div>
-						<div class="flex justify-between text-[10px]"><span class="text-muted">{label}</span><span class="mono text-faint">{score}</span></div>
+						<div class="flex justify-between text-[0.82rem]"><span class="text-muted">{label}</span><span class="mono text-faint">{score}</span></div>
 						<div class="mt-1 h-1 overflow-hidden rounded-full bg-white/[0.06]"><div class="h-full rounded-full {tone === 'teal' ? 'bg-teal' : 'bg-gold'}" style="width:{score}%"></div></div>
 					</div>
 				{/each}
 			</div>
 			<div class="mt-4 rounded-lg border border-line bg-white/[0.02] p-3">
-				<p class="text-[10px] leading-relaxed text-muted"><span class="text-ink">Note:</span> Title strength is driven by the two-word concrete noun. The current direction reads clearly at 120px — the size of a retailer thumbnail.</p>
+				<p class="text-[0.82rem] leading-relaxed text-muted"><span class="text-ink">Note:</span> Title strength is driven by the two-word concrete noun. The current direction reads clearly at 120px — the size of a retailer thumbnail.</p>
 			</div>
 		</div>
 	</div>

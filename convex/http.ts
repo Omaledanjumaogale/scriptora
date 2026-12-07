@@ -69,7 +69,7 @@ http.route({
 			sizeBytes?: number;
 			bookCount?: number;
 			wordCount?: number;
-			source?: 'seed' | 'live' | 'imported';
+			source?: 'live' | 'imported' | 'empty';
 		};
 		if (!body.workspaceKey || !body.userEmail || (!body.state && !body.r2Key)) {
 			return json({ error: 'workspaceKey, userEmail and state or r2Key are required' }, 400);

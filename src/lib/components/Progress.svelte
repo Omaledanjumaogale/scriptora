@@ -21,6 +21,6 @@ const pct = $derived(Math.max(0, Math.min(100, Math.round(value))));
 		<div class="h-full rounded-full transition-[width] duration-500" style="width:{pct}%;background:{colors[tone]}"></div>
 	</div>
 	{#if showLabel}
-		<span class="mono text-[10px] text-faint tabular-nums">{pct}%</span>
+		<span class="mono text-[0.82rem] text-faint tabular-nums">{pct}%</span>
 	{/if}
 </div>

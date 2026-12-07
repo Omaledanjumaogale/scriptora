@@ -1,11 +1,22 @@
 <script lang="ts">
 import { onMount } from 'svelte';
 import { studio } from '$lib/store.svelte';
-import { BOOK_PRICE_NAIRA, naira, nairaCost, NGN } from '$lib/money';
+import { BOOK_PRICE_NAIRA, PREVIEW_PAGES, naira, nairaCost, NGN } from '$lib/money';
 import Icon from '$lib/components/Icon.svelte';
 import PageHeader from '$lib/components/PageHeader.svelte';
 
 const ws = $derived(studio.state.workspace);
+
+/** One ledger row per unlocked e-book: the real ₦5,000 debit records. */
+const ledger = $derived(
+	(studio.state.purchases ?? []).map((p) => ({
+		number: p.quoteId ?? `${p.bookId.slice(0, 12)}`,
+		date: p.at,
+		description: p.mode === 'admin' ? `${p.bookTitle} · operator pass` : `${p.bookTitle} · full e-book`,
+		amount: p.amountKobo / 100,
+		status: p.mode === 'admin' ? 'granted' : 'paid'
+	}))
+);
 
 let wallet = $state<{ configured: boolean; ok?: boolean; balanceKobo: number | null; currency?: string } | null>(null);
 let walletLoading = $state(true);
@@ -34,7 +45,7 @@ function openHub() {
 
 <svelte:head><title>Billing — Scriptora</title></svelte:head>
 
-<PageHeader eyebrow="Billing" title="₦5,000 per finished e-book. Nothing before that." description="Scriptora is NGN-only. Creating, drafting, editing and cover design are free. Reading the first three pages is free. Unlocking a completed e-book — the full manuscript and every download format — is a one-time ₦5,000 from your E-WIN central wallet.">
+<PageHeader eyebrow="Billing" title="{naira(BOOK_PRICE_NAIRA)} per finished e-book. Nothing before that." description={`Scriptora is NGN-only. Creating, drafting, editing and cover design are free. Reading the first ${PREVIEW_PAGES} pages is free. Unlocking a completed e-book — the full manuscript and every download format — is a one-time ${naira(BOOK_PRICE_NAIRA)} from your E-WIN central wallet.`}>
 	<span class="chip chip-success"><Icon name="check-circle" size={12} /> NGN · Nigeria Naira</span>
 	<button class="btn btn-secondary" onclick={openHub}><Icon name="external" size={14} /> E-WIN hub wallet</button>
 </PageHeader>
@@ -48,27 +59,27 @@ function openHub() {
 					<div>
 						<div class="flex items-center gap-2">
 							<span class="chip chip-gold">Pay per e-book</span>
-							<span class="text-[10.5px] text-faint">{NGN} · settled via E-WIN central wallet</span>
+							<span class="text-[0.84rem] text-faint">{NGN} · settled via E-WIN central wallet</span>
 						</div>
 						<div class="mt-3 flex items-baseline gap-2">
-							<span class="font-display text-[44px] leading-none text-ink">{naira(BOOK_PRICE_NAIRA)}</span>
-							<span class="text-[12px] text-muted">/ completed e-book</span>
+							<span class="font-display text-[2.75rem] leading-none text-ink">{naira(BOOK_PRICE_NAIRA)}</span>
+							<span class="text-[0.9rem] text-muted">/ completed e-book</span>
 						</div>
-						<p class="mt-1.5 text-[11px] text-faint">Charged once when you unlock a completed book · failed unlock attempts are refunded automatically</p>
+						<p class="mt-1.5 text-[0.86rem] text-faint">Charged once when you unlock a completed book · failed unlock attempts are refunded automatically</p>
 					</div>
 					<div class="text-right">
-						<p class="text-[9px] uppercase tracking-[0.12em] text-faint">Wallet balance</p>
+						<p class="text-[0.78rem] uppercase tracking-[0.12em] text-faint">Wallet balance</p>
 						{#if walletLoading}
-							<p class="mt-1 mono text-[13px] text-faint">Checking…</p>
+							<p class="mt-1 mono text-[0.94rem] text-faint">Checking…</p>
 						{:else if wallet?.configured && wallet.ok}
-							<p class="mt-1 mono text-[15px] text-ink">{naira((wallet.balanceKobo ?? 0) / 100)}</p>
-							<p class="mt-0.5 text-[9.5px] text-faint">E-WIN central wallet · live</p>
+							<p class="mt-1 mono text-[0.96rem] text-ink">{naira((wallet.balanceKobo ?? 0) / 100)}</p>
+							<p class="mt-0.5 text-[0.8rem] text-faint">E-WIN central wallet · live</p>
 						{:else if wallet?.configured}
-							<p class="mt-1 mono text-[13px] text-warning">Unavailable</p>
-							<p class="mt-0.5 text-[9.5px] text-faint">Bridge unreachable — retry shortly</p>
+							<p class="mt-1 mono text-[0.94rem] text-warning">Unavailable</p>
+							<p class="mt-0.5 text-[0.8rem] text-faint">Bridge unreachable — retry shortly</p>
 						{:else}
-							<p class="mt-1 mono text-[13px] text-muted">{naira(BOOK_PRICE_NAIRA)} / e-book</p>
-							<p class="mt-0.5 text-[9.5px] text-faint">Wallet bridge activating — request access from any book’s export page</p>
+							<p class="mt-1 mono text-[0.94rem] text-muted">{naira(BOOK_PRICE_NAIRA)} / e-book</p>
+							<p class="mt-0.5 text-[0.8rem] text-faint">Wallet bridge activating — request access from any book’s export page</p>
 						{/if}
 					</div>
 				</div>
@@ -76,17 +87,17 @@ function openHub() {
 					{#each [
 						['1 · Write for free', 'Create books, run the drafting pipeline, edit and design covers. No charge at any step.'],
 						['2 · Export to publish', 'Build the validated EPUB 3 or print-ready PDF — that is the completed e-book.'],
-						['3 · ₦5,000 debited', 'The E-WIN central wallet is charged at export; a receipt lands in your ledger instantly.']
+						[`${PREVIEW_PAGES} · ${naira(BOOK_PRICE_NAIRA)} debited`, 'The E-WIN central wallet is charged at export; a receipt lands in your ledger instantly.']
 					] as [k, v]}
 						<div class="rounded-lg border border-line bg-white/[0.02] p-3">
-							<p class="text-[10px] font-semibold text-gold">{k}</p>
-							<p class="mt-1 text-[10.5px] leading-relaxed text-muted">{v}</p>
+							<p class="text-[0.82rem] font-semibold text-gold">{k}</p>
+							<p class="mt-1 text-[0.84rem] leading-relaxed text-muted">{v}</p>
 						</div>
 					{/each}
 				</div>
 			</div>
 			<div class="flex flex-wrap items-center justify-between gap-3 border-t border-line px-5 py-3">
-				<p class="text-[10px] text-faint">All amounts in Nigeria Naira (NGN). Source formats (MD, HTML, TXT, JSON) are free.</p>
+				<p class="text-[0.82rem] text-faint">All amounts in Nigeria Naira (NGN). Source formats (MD, HTML, TXT, JSON) are free.</p>
 				<a class="btn btn-secondary btn-sm" href="https://ewinproject.org" target="_blank" rel="noreferrer"><Icon name="external" size={12} /> Top up in the hub</a>
 			</div>
 		</div>
@@ -94,14 +105,14 @@ function openHub() {
 		<!-- usage -->
 		<div class="card p-5">
 			<div class="flex items-center justify-between">
-				<h2 class="font-display text-[19px] text-ink">This workspace</h2>
-				<span class="text-[9.5px] text-faint">No subscriptions · no seat fees</span>
+				<h2 class="font-display text-[1.18rem] text-ink">This workspace</h2>
+				<span class="text-[0.8rem] text-faint">No subscriptions · no seat fees</span>
 			</div>
 			<div class="mt-5 grid gap-3 sm:grid-cols-3">
-				{#each [['Words this month', ws.wordsThisMonth.toLocaleString()], ['E-books published', String(ws.invoices.filter((i) => i.status === 'paid').length)], ['Production spend', nairaCost(studio.runs.reduce((s, r) => s + r.cost, 0))]] as [k, v]}
+				{#each [['Words under management', studio.totalWords.toLocaleString()], ['E-books unlocked', String((studio.state.purchases ?? []).length)], ['Unlock spend', naira((studio.state.purchases ?? []).reduce((s, p) => s + p.amountKobo, 0) / 100)]] as [k, v]}
 					<div class="rounded-lg border border-line bg-white/[0.02] p-3">
-						<p class="text-[8.5px] uppercase tracking-[0.1em] text-faint">{k}</p>
-						<p class="mt-1 font-display text-[20px] text-ink">{v}</p>
+						<p class="text-[0.75rem] uppercase tracking-[0.1em] text-faint">{k}</p>
+						<p class="mt-1 font-display text-[1.25rem] text-ink">{v}</p>
 					</div>
 				{/each}
 			</div>
@@ -110,20 +121,22 @@ function openHub() {
 		<!-- debit ledger -->
 		<div class="card min-w-0 overflow-hidden">
 			<div class="border-b border-line px-5 py-3.5">
-				<h2 class="font-display text-[18px] text-ink">Debit ledger</h2>
+				<h2 class="font-display text-[1.12rem] text-ink">Debit ledger</h2>
 			</div>
 			<div class="overflow-x-auto">
 				<table class="w-full min-w-[560px] text-left">
-					<thead><tr class="border-b border-line text-[8.5px] uppercase tracking-[0.08em] text-faint"><th class="px-5 py-2 font-medium">Receipt</th><th class="px-3 py-2 font-medium">Date</th><th class="px-3 py-2 font-medium">Description</th><th class="px-3 py-2 font-medium">Amount</th><th class="px-3 py-2 font-medium">Status</th></tr></thead>
+					<thead><tr class="border-b border-line text-[0.75rem] uppercase tracking-[0.08em] text-faint"><th class="px-5 py-2 font-medium">Receipt</th><th class="px-3 py-2 font-medium">Date</th><th class="px-3 py-2 font-medium">Description</th><th class="px-3 py-2 font-medium">Amount</th><th class="px-3 py-2 font-medium">Status</th></tr></thead>
 					<tbody>
-						{#each ws.invoices as inv}
+						{#each ledger as entry}
 							<tr class="table-row">
-								<td class="mono px-5 py-3 text-[10px] text-ink">{inv.number}</td>
-								<td class="px-3 py-3 text-[9.5px] text-faint">{new Date(inv.date).toLocaleDateString('en-NG', { month: 'short', day: 'numeric', year: 'numeric' })}</td>
-								<td class="px-3 py-3 text-[10px] text-muted">{inv.description}</td>
-								<td class="mono px-3 py-3 text-[10px] text-ink">{naira(inv.amount)}</td>
-								<td class="px-3 py-3"><span class="chip !px-1.5 !py-0 !text-[8px] chip-success capitalize">{inv.status}</span></td>
+								<td class="mono px-5 py-3 text-[0.82rem] text-ink">{entry.number}</td>
+								<td class="px-3 py-3 text-[0.8rem] text-faint">{new Date(entry.date).toLocaleDateString('en-NG', { month: 'short', day: 'numeric', year: 'numeric' })}</td>
+								<td class="px-3 py-3 text-[0.82rem] text-muted">{entry.description}</td>
+								<td class="mono px-3 py-3 text-[0.82rem] text-ink">{entry.amount ? naira(entry.amount) : '—'}</td>
+								<td class="px-3 py-3"><span class="chip !px-1.5 !py-0 !text-[0.75rem] chip-success capitalize">{entry.status}</span></td>
 							</tr>
+						{:else}
+							<tr><td colspan="5" class="px-5 py-8 text-center text-[0.84rem] text-faint">No e-books unlocked yet. You are only charged when you unlock a completed e-book.</td></tr>
 						{/each}
 					</tbody>
 				</table>
@@ -134,10 +147,10 @@ function openHub() {
 	<!-- rail -->
 	<div class="min-w-0 space-y-4">
 		<div class="card p-5">
-			<h3 class="text-[12px] font-semibold text-ink">E-WIN central wallet</h3>
-			<div class="mt-3 space-y-2 text-[10.5px]">
+			<h3 class="text-[0.9rem] font-semibold text-ink">E-WIN central wallet</h3>
+			<div class="mt-3 space-y-2 text-[0.84rem]">
 				<p class="text-ink">{studio.user?.name ?? 'Your studio'}</p>
-				<p class="text-muted">{studio.user?.email ?? 'amara@venn.co'}</p>
+				<p class="text-muted">{studio.user?.email ?? 'Not signed in'}</p>
 				<p class="text-faint">Platform ID · scriptora</p>
 				<p class="text-faint">Settlement currency · NGN</p>
 			</div>
@@ -145,9 +158,9 @@ function openHub() {
 		</div>
 
 		<div class="card p-5">
-			<h3 class="text-[12px] font-semibold text-ink">Wallet terms</h3>
-			<ul class="mt-3 space-y-2 text-[9.5px] leading-relaxed text-muted">
-				<li>Each completed e-book unlocks for ₦5,000 (NGN only).</li>
+			<h3 class="text-[0.9rem] font-semibold text-ink">Wallet terms</h3>
+			<ul class="mt-3 space-y-2 text-[0.8rem] leading-relaxed text-muted">
+				<li>Each completed e-book unlocks for {naira(BOOK_PRICE_NAIRA)} (NGN only).</li>
 				<li>Unlocking quotes, holds and settles once from your central wallet.</li>
 				<li>Failed unlock attempts refund the hold automatically.</li>
 				<li>Receipts are recorded here and in the E-WIN hub ledger.</li>
@@ -156,16 +169,16 @@ function openHub() {
 		</div>
 
 		<div class="card p-5">
-			<h3 class="text-[12px] font-semibold text-ink">Workspace seats</h3>
+			<h3 class="text-[0.9rem] font-semibold text-ink">Workspace seats</h3>
 			<div class="mt-3 space-y-2">
-				<div class="flex items-center justify-between text-[10px]">
+				<div class="flex items-center justify-between text-[0.82rem]">
 					<span class="text-muted">{studio.user?.name ?? 'Not signed in'}</span><span class="text-faint">Owner</span>
 				</div>
 				{#if studio.state.workspace.seats > 1}
-					<p class="text-[10px] text-faint">{studio.state.workspace.seats - 1} collaborator seat{studio.state.workspace.seats - 1 === 1 ? '' : 's'} available on request.</p>
+					<p class="text-[0.82rem] text-faint">{studio.state.workspace.seats - 1} collaborator seat{studio.state.workspace.seats - 1 === 1 ? '' : 's'} available on request.</p>
 				{/if}
 			</div>
-			<p class="mt-3 text-[9px] text-faint">Collaboration is free — only unlocked e-books are charged.</p>
+			<p class="mt-3 text-[0.78rem] text-faint">Collaboration is free — only unlocked e-books are charged.</p>
 		</div>
 	</div>
 </div>

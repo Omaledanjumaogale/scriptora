@@ -12,20 +12,20 @@ import {
 	defaultConfig,
 	slugify
 } from './engine';
-import { createEmptyState, BOOK_PRICE, uid } from './seed';
+import { createEmptyState, uid } from './initial-state';
 import { applyPreferences, defaultPreferences, resolvePreferences } from './preferences';
-import { BOOK_PRICE_KOBO, REFERRAL_COMMISSION_KOBO } from './money';
+import { BOOK_PRICE_KOBO, BOOK_PRICE_NAIRA, REFERRAL_COMMISSION_KOBO } from './money';
 import type { Activity, AgentRun, AppState, Book, Chapter, Preferences, Purchase, User } from './types';
 
 const KEY = 'scriptora.workspace.v1';
 
-/** 'idle' = local-only (signed out or first run), never a demo workspace. */
-export type SyncStatus = 'idle' | 'mock' | 'connecting' | 'live' | 'saving' | 'offline';
+/** 'idle' = local-only (signed out or first run); 'live' = synced to the control plane. */
+export type SyncStatus = 'idle' | 'connecting' | 'live' | 'saving' | 'offline';
 export type LiveSession = {
 	email: string;
 	name: string;
 	avatar?: string;
-	provider: 'google' | 'github' | 'hub';
+	provider: 'google' | 'github' | 'hub' | 'password';
 	workspaceKey: string;
 	/** E-WIN central identity subject when signed in through hub SSO. */
 	hubSubject?: string;
@@ -229,11 +229,11 @@ class StudioStore {
 		try {
 			const res = await fetch('/api/state', { credentials: 'same-origin' });
 			const data = (await res.json()) as {
-				mode: 'mock' | 'empty' | 'live' | 'offline';
+				mode: 'signed-out' | 'empty' | 'live' | 'offline';
 				state?: AppState | null;
 				workspaceKey?: string;
 				updatedAt?: string;
-				source?: 'seed' | 'live' | 'imported';
+				source?: 'live' | 'imported' | 'empty';
 				error?: string;
 			};
 			if (data.mode === 'live' && data.state) {
@@ -271,7 +271,7 @@ class StudioStore {
 		}
 	}
 
-	private async pushRemote(source: 'seed' | 'live' | 'imported' | 'empty' = 'live') {
+	private async pushRemote(source: 'live' | 'imported' | 'empty' = 'live') {
 		if (!browser || !this.session) return;
 		this.syncStatus = 'saving';
 		try {
@@ -459,7 +459,7 @@ class StudioStore {
 		if (company.trim()) this.state.workspace.name = company.trim();
 		this.state.workspace.plan = 'per-book';
 		this.state.workspace.currency = 'NGN';
-		this.state.workspace.price = BOOK_PRICE;
+		this.state.workspace.price = BOOK_PRICE_NAIRA;
 		this.state.workspace.interval = 'book';
 		this.addActivity({
 			kind: 'billing',
@@ -483,38 +483,27 @@ class StudioStore {
 	 * full manuscript and every download format; it is only written after the
 	 * E-WIN central wallet confirms the debit (or an operator grants it).
 	 */
-	recordPurchase(bookId: string, bookTitle: string, mode: 'wallet' | 'granted', quoteId?: string) {
+	recordPurchase(bookId: string, bookTitle: string, mode: 'wallet' | 'admin', reference?: string) {
 		const now = new Date().toISOString();
 		const purchase: Purchase = {
 			bookId,
 			bookTitle,
-			amountKobo: BOOK_PRICE_KOBO,
+			// An operator pass never moves money: the receipt records a zero amount.
+			amountKobo: mode === 'admin' ? 0 : BOOK_PRICE_KOBO,
 			currency: 'NGN',
 			at: now,
 			mode,
-			...(quoteId ? { quoteId } : {})
+			...(reference ? { quoteId: reference, receipt: mode === 'admin' ? 'operator-pass' : reference } : {})
 		};
 		const purchases = (this.state.purchases ?? []).filter((p) => p.bookId !== bookId);
 		purchases.unshift(purchase);
 		this.state.purchases = purchases;
-		if (mode === 'wallet') {
-			this.state.workspace.invoices.unshift({
-				id: uid('inv'),
-				number: `SCR-${new Date().getFullYear()}-${String(Math.floor(Math.random() * 9000) + 1000)}`,
-				date: now,
-				amount: BOOK_PRICE,
-				currency: 'NGN',
-				status: 'paid',
-				description: `Complete e-book — ${bookTitle}`,
-				...(quoteId ? { quoteId } : {})
-			});
-		}
 		this.addActivity({
 			kind: 'billing',
 			title: mode === 'wallet' ? 'E-book unlocked' : 'E-book access granted',
 			detail:
 				mode === 'wallet'
-					? `₦5,000.00 debited from your E-WIN central wallet — ${bookTitle}`
+					? `₦5,000 debited from your E-WIN central wallet — ${bookTitle}`
 					: `Complimentary access granted by the studio operator — ${bookTitle}`,
 			bookId
 		});

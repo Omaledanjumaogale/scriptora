@@ -9,7 +9,6 @@ const routes = [
 	{ path: '/app', priority: '0.6', changefreq: 'weekly' },
 	{ path: '/app/library', priority: '0.6', changefreq: 'weekly' },
 	{ path: '/app/studio', priority: '0.6', changefreq: 'weekly' },
-	{ path: '/app/analytics', priority: '0.5', changefreq: 'weekly' },
 	{ path: '/app/agents', priority: '0.5', changefreq: 'monthly' }
 ];
 

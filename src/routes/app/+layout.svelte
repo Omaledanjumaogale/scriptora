@@ -30,7 +30,7 @@ $effect(() => {
 	<div class="flex min-h-screen items-center justify-center bg-canvas">
 		<div class="flex flex-col items-center gap-3">
 			<span class="h-8 w-8 animate-spin rounded-full border-2 border-line border-t-gold"></span>
-			<p class="text-[12px] text-faint">Opening your studio…</p>
+			<p class="text-[0.9rem] text-faint">Opening your studio…</p>
 		</div>
 	</div>
 {/if}

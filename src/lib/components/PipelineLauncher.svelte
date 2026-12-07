@@ -30,10 +30,10 @@ function launch(kind: PipelineKind) {
 			<span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-line bg-white/[0.03] text-gold"><Icon name={p.icon} size={15} /></span>
 			<div class="min-w-0 flex-1">
 				<div class="flex items-center justify-between">
-					<p class="text-[11.5px] font-medium text-ink">{p.title}</p>
-					<span class="mono text-[8.5px] text-faint">{p.cost}</span>
+					<p class="text-[0.88rem] font-medium text-ink">{p.title}</p>
+					<span class="mono text-[0.75rem] text-faint">{p.cost}</span>
 				</div>
-				<p class="mt-0.5 text-[9.5px] leading-relaxed text-faint">{p.body}</p>
+				<p class="mt-0.5 text-[0.8rem] leading-relaxed text-faint">{p.body}</p>
 			</div>
 		</button>
 	{/each}

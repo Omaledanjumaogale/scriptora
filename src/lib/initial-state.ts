@@ -1,8 +1,6 @@
 import type { AppState, Workspace } from './types';
 import { defaultPreferences } from './preferences';
-
-/** Naira price charged per completed, downloadable e-book (NGN-only platform). */
-export const BOOK_PRICE = 5000;
+import { BOOK_PRICE_NAIRA } from './money';
 
 export function uid(prefix = 'id') {
 	return `${prefix}-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 8)}`;
@@ -10,7 +8,7 @@ export function uid(prefix = 'id') {
 
 /**
  * A brand-new account starts with a genuinely empty workspace — no sample
- * catalogue, no placeholder invoices, no demo collaborators. The studio
+ * catalogue, no placeholder receipts, no demo collaborators. The studio
  * becomes real the moment the author creates their first book.
  */
 function emptyWorkspace(): Workspace {
@@ -20,16 +18,13 @@ function emptyWorkspace(): Workspace {
 		plan: 'per-book',
 		seats: 5,
 		seatsUsed: 1,
-		price: BOOK_PRICE,
+		price: BOOK_PRICE_NAIRA,
 		currency: 'NGN',
 		interval: 'book',
 		renewal: 'per completed e-book',
 		status: 'active',
 		booksThisMonth: 0,
 		wordsThisMonth: 0,
-		aiCreditsUsed: 0,
-		aiCreditsTotal: 0,
-		invoices: [],
 		providers: [
 			{ id: 'agnes', name: 'AGNES', connected: true, models: ['agnes-prose'] },
 			{ id: 'studio', name: 'Studio Engine', connected: true, models: ['studio-prose-1'] },

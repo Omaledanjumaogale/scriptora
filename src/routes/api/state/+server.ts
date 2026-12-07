@@ -31,7 +31,7 @@ function counts(state: AppState): { bookCount: number; wordCount: number } {
  */
 export const GET: RequestHandler = async (event) => {
 	const user = await readUser(event);
-	if (!user) return json({ mode: 'mock', state: null, authenticated: false });
+	if (!user) return json({ mode: 'signed-out', state: null, authenticated: false });
 	try {
 		const doc = await getLiveState(event, user.workspaceKey);
 		if (!doc.found) {
@@ -91,7 +91,7 @@ export const POST: RequestHandler = async (event) => {
 	if (!user) return json({ error: 'sign in required' }, { status: 401 });
 	const length = Number(event.request.headers.get('content-length') ?? 0);
 	if (length > 9_000_000) return json({ error: 'state too large' }, { status: 413 });
-	let body: { state?: AppState; source?: 'seed' | 'live' | 'imported' };
+	let body: { state?: AppState; source?: 'live' | 'imported' | 'empty' };
 	try {
 		body = (await event.request.json()) as typeof body;
 	} catch {

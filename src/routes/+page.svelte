@@ -64,9 +64,9 @@ let openFaq = $state(0);
 						<path d="M5 3h11a3 3 0 0 1 3 3v15H8a3 3 0 0 1-3-3z" /><path d="M9 8h6M9 12h6M9 16h3" />
 					</svg>
 				</span>
-				<span class="font-display text-[20px] tracking-tight">Scriptora</span>
+				<span class="font-display text-[1.25rem] tracking-tight">Scriptora</span>
 			</a>
-			<nav class="ml-6 hidden items-center gap-6 text-[12.5px] text-muted md:flex">
+			<nav class="ml-6 hidden items-center gap-6 text-[0.92rem] text-muted md:flex">
 				<a class="transition hover:text-ink" href="#platform">Platform</a>
 				<a class="transition hover:text-ink" href="#how">How it works</a>
 				<a class="transition hover:text-ink" href="#pricing">Pricing</a>
@@ -80,7 +80,7 @@ let openFaq = $state(0);
 		</div>
 		{#if menuOpen}
 			<div class="border-t border-line px-5 py-3 md:hidden">
-				<div class="grid gap-2 text-[13px] text-muted">
+				<div class="grid gap-2 text-[0.94rem] text-muted">
 					<a href="#platform" onclick={() => (menuOpen = false)}>Platform</a>
 					<a href="#how" onclick={() => (menuOpen = false)}>How it works</a>
 					<a href="#pricing" onclick={() => (menuOpen = false)}>Pricing</a>
@@ -100,25 +100,25 @@ let openFaq = $state(0);
 
 		<div class="relative mx-auto grid min-w-0 max-w-[1240px] gap-14 px-5 pb-20 lg:grid-cols-[1.05fr_.95fr] lg:items-center lg:gap-8">
 			<div class="rise-in min-w-0">
-				<div class="mb-5 inline-flex items-center gap-2 rounded-full border border-gold/20 bg-gold/[0.06] px-3 py-1.5 text-[10.5px] font-medium uppercase tracking-[0.14em] text-gold">
+				<div class="mb-5 inline-flex items-center gap-2 rounded-full border border-gold/20 bg-gold/[0.06] px-3 py-1.5 text-[0.84rem] font-medium uppercase tracking-[0.14em] text-gold">
 					<span class="h-1.5 w-1.5 rounded-full bg-gold pulse-dot"></span>
 					Enterprise publishing studio · 2026
 				</div>
-				<h1 class="font-display text-[44px] leading-[1.02] tracking-[-0.02em] sm:text-[60px] lg:text-[68px]">
+				<h1 class="font-display text-[2.75rem] leading-[1.02] tracking-[-0.02em] sm:text-[3.75rem] lg:text-[4.25rem]">
 					Write the book.<br />
 					<span class="shimmer-text">Run the studio.</span>
 				</h1>
-				<p class="mt-6 max-w-[540px] text-[15px] leading-relaxed text-muted sm:text-[16px]">
+				<p class="mt-6 max-w-[540px] text-[0.96rem] leading-relaxed text-muted sm:text-[1rem]">
 					Scriptora harmonizes the best of seven book-generation systems into one enterprise studio: a locked story bible, twelve specialist agents, scene-level craft protocols, market intelligence, cover design and production-grade export.
 				</p>
-				<p class="mt-3 max-w-[520px] text-[13px] leading-relaxed text-faint">
+				<p class="mt-3 max-w-[520px] text-[0.94rem] leading-relaxed text-faint">
 					Not a prompt in a text box. A governed pipeline from concept to EPUB — with human approval at every gate.
 				</p>
 				<div class="mt-7 flex flex-wrap items-center gap-3">
 					<a href="/login" class="btn btn-primary btn-lg">Start publishing <Icon name="arrow-up-right" size={15} /></a>
 					<a href="#how" class="btn btn-secondary btn-lg">See the pipeline</a>
 				</div>
-				<div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2 text-[11px] text-faint">
+				<div class="mt-8 flex flex-wrap items-center gap-x-6 gap-y-2 text-[0.86rem] text-faint">
 					<span class="flex items-center gap-1.5"><Icon name="check" size={13} class="text-teal" /> Free to start — no card</span>
 					<span class="flex items-center gap-1.5"><Icon name="check" size={13} class="text-teal" /> Full manuscript included</span>
 					<span class="flex items-center gap-1.5"><Icon name="check" size={13} class="text-teal" /> You own the rights</span>
@@ -142,7 +142,7 @@ let openFaq = $state(0);
 						</div>
 					</div>
 				</div>
-				<div class="-mt-1 flex items-center gap-2 rounded-full border border-line bg-panel/90 px-3.5 py-1.5 text-[9.5px] text-muted shadow-xl backdrop-blur sm:text-[10.5px]">
+				<div class="-mt-1 flex items-center gap-2 rounded-full border border-line bg-panel/90 px-3.5 py-1.5 text-[0.8rem] text-muted shadow-xl backdrop-blur sm:text-[0.84rem]">
 					<span class="h-1.5 w-1.5 rounded-full bg-teal"></span>
 					<span class="mono">3</span> pages free · <span class="mono">₦5,000</span> to unlock
 				</div>
@@ -154,8 +154,8 @@ let openFaq = $state(0);
 			<div class="mx-auto grid max-w-[1240px] grid-cols-2 divide-x divide-line px-5 sm:grid-cols-4">
 				{#each [['7', 'systems harmonized'], ['12', 'specialist agents'], ['8', 'craft protocols'], ['6', 'export formats']] as [n, label]}
 					<div class="px-4 py-6 text-center">
-						<p class="font-display text-[28px] text-ink">{n}</p>
-						<p class="mt-0.5 text-[10.5px] uppercase tracking-[0.12em] text-faint">{label}</p>
+						<p class="font-display text-[1.75rem] text-ink">{n}</p>
+						<p class="mt-0.5 text-[0.84rem] uppercase tracking-[0.12em] text-faint">{label}</p>
 					</div>
 				{/each}
 			</div>
@@ -167,8 +167,8 @@ let openFaq = $state(0);
 		<div class="grid gap-10 lg:grid-cols-[.9fr_1.1fr] lg:items-center">
 			<div>
 				<p class="eyebrow">Design system</p>
-				<h2 class="mt-3 font-display text-[32px] leading-tight sm:text-[40px]">A cover that looks like it belongs in a bookshop.</h2>
-				<p class="mt-4 max-w-[460px] text-[13.5px] leading-relaxed text-muted">
+				<h2 class="mt-3 font-display text-[2rem] leading-tight sm:text-[2.5rem]">A cover that looks like it belongs in a bookshop.</h2>
+				<p class="mt-4 max-w-[460px] text-[0.95rem] leading-relaxed text-muted">
 					Six palettes. Six motif systems. Four typographic directions. Every cover is generated from the book's own themes, then rendered as a real front, back and spine — no stock templates, no AI-art mush.
 				</p>
 				<div class="mt-6 flex flex-wrap gap-2">
@@ -179,7 +179,7 @@ let openFaq = $state(0);
 						>{cover.label}</button>
 					{/each}
 				</div>
-				<div class="mt-7 grid max-w-[380px] grid-cols-2 gap-3 text-[11px] text-muted">
+				<div class="mt-7 grid max-w-[380px] grid-cols-2 gap-3 text-[0.86rem] text-muted">
 					<span class="flex items-center gap-2"><Icon name="check" size={13} class="text-teal" /> Front, back & spine</span>
 					<span class="flex items-center gap-2"><Icon name="check" size={13} class="text-teal" /> Typographic hierarchy</span>
 					<span class="flex items-center gap-2"><Icon name="check" size={13} class="text-teal" /> Series consistency</span>
@@ -190,16 +190,16 @@ let openFaq = $state(0);
 				<BookCover title={selected.title} subtitle={selected.subtitle} author={selected.author} cover={selected.cover} size="lg" />
 				<div class="hidden flex-col gap-5 sm:flex">
 					<div class="rounded-lg border border-line bg-panel-3 px-4 py-3">
-						<p class="text-[9px] uppercase tracking-[0.16em] text-faint">Palette</p>
-						<p class="mt-1 text-[12px] capitalize text-ink">{selected.cover.palette}</p>
+						<p class="text-[0.78rem] uppercase tracking-[0.16em] text-faint">Palette</p>
+						<p class="mt-1 text-[0.9rem] capitalize text-ink">{selected.cover.palette}</p>
 					</div>
 					<div class="rounded-lg border border-line bg-panel-3 px-4 py-3">
-						<p class="text-[9px] uppercase tracking-[0.16em] text-faint">Motif</p>
-						<p class="mt-1 text-[12px] capitalize text-ink">{selected.cover.motif}</p>
+						<p class="text-[0.78rem] uppercase tracking-[0.16em] text-faint">Motif</p>
+						<p class="mt-1 text-[0.9rem] capitalize text-ink">{selected.cover.motif}</p>
 					</div>
 					<div class="rounded-lg border border-line bg-panel-3 px-4 py-3">
-						<p class="text-[9px] uppercase tracking-[0.16em] text-faint">Typography</p>
-						<p class="mt-1 text-[12px] capitalize text-ink">{selected.cover.typography}</p>
+						<p class="text-[0.78rem] uppercase tracking-[0.16em] text-faint">Typography</p>
+						<p class="mt-1 text-[0.9rem] capitalize text-ink">{selected.cover.typography}</p>
 					</div>
 				</div>
 			</div>
@@ -211,8 +211,8 @@ let openFaq = $state(0);
 		<div class="mx-auto max-w-[1240px] px-5">
 			<div class="max-w-[680px]">
 				<p class="eyebrow">Everything, harmonized</p>
-				<h2 class="mt-3 font-display text-[32px] leading-tight sm:text-[42px]">Seven systems. One coherent studio.</h2>
-				<p class="mt-4 text-[13.5px] leading-relaxed text-muted">
+				<h2 class="mt-3 font-display text-[2rem] leading-tight sm:text-[2.62rem]">Seven systems. One coherent studio.</h2>
+				<p class="mt-4 text-[0.95rem] leading-relaxed text-muted">
 					We kept the best mechanism from every project and removed the seams. The result is one pipeline with one canon, one voice anchor and one production record.
 				</p>
 			</div>
@@ -220,9 +220,9 @@ let openFaq = $state(0);
 				{#each pillars as p}
 					<div class="card card-hover flex flex-col p-5">
 						<span class="mb-4 flex h-9 w-9 items-center justify-center rounded-lg border border-gold/20 bg-gold/[0.07] text-gold"><Icon name={p.icon} size={17} /></span>
-						<h3 class="text-[13.5px] font-semibold text-ink">{p.title}</h3>
-						<p class="mt-2 flex-1 text-[12px] leading-relaxed text-muted">{p.body}</p>
-						<p class="mt-4 border-t border-line pt-3 text-[9.5px] uppercase tracking-[0.08em] text-faint">{p.tag}</p>
+						<h3 class="text-[0.95rem] font-semibold text-ink">{p.title}</h3>
+						<p class="mt-2 flex-1 text-[0.9rem] leading-relaxed text-muted">{p.body}</p>
+						<p class="mt-4 border-t border-line pt-3 text-[0.8rem] uppercase tracking-[0.08em] text-faint">{p.tag}</p>
 					</div>
 				{/each}
 			</div>
@@ -234,25 +234,25 @@ let openFaq = $state(0);
 		<div class="grid gap-12 lg:grid-cols-[.8fr_1.2fr]">
 			<div>
 				<p class="eyebrow">The pipeline</p>
-				<h2 class="mt-3 font-display text-[32px] leading-tight sm:text-[42px]">From a sentence to a shelf-ready book.</h2>
-				<p class="mt-4 text-[13.5px] leading-relaxed text-muted">
+				<h2 class="mt-3 font-display text-[2rem] leading-tight sm:text-[2.62rem]">From a sentence to a shelf-ready book.</h2>
+				<p class="mt-4 text-[0.95rem] leading-relaxed text-muted">
 					Each stage is a gate, not a checkbox. You can stop, inspect, reroute a model, rewrite the canon, or hand the manuscript to a human editor at any point.
 				</p>
 				<div class="mt-7 rounded-xl border border-line bg-panel p-4">
-					<div class="flex items-center gap-2 text-[11px] text-muted">
+					<div class="flex items-center gap-2 text-[0.86rem] text-muted">
 						<Icon name="shield" size={14} class="text-teal" /> Human approval required
 					</div>
-					<p class="mt-2 text-[11.5px] leading-relaxed text-faint">High-severity continuity findings and every publication action pause the pipeline until a named human resolves them.</p>
+					<p class="mt-2 text-[0.88rem] leading-relaxed text-faint">High-severity continuity findings and every publication action pause the pipeline until a named human resolves them.</p>
 				</div>
 			</div>
 			<div class="space-y-0">
 				{#each steps as s, i}
 					<div class="relative flex gap-5 pb-8">
 						{#if i < steps.length - 1}<span class="absolute left-[19px] top-10 h-full w-px bg-line"></span>{/if}
-						<span class="relative z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-gold/25 bg-canvas font-mono text-[10px] text-gold">{s.n}</span>
+						<span class="relative z-10 flex h-10 w-10 shrink-0 items-center justify-center rounded-full border border-gold/25 bg-canvas font-mono text-[0.82rem] text-gold">{s.n}</span>
 						<div class="pt-0.5">
-							<h3 class="font-display text-[19px] text-ink">{s.title}</h3>
-							<p class="mt-1.5 max-w-[560px] text-[12.5px] leading-relaxed text-muted">{s.body}</p>
+							<h3 class="font-display text-[1.18rem] text-ink">{s.title}</h3>
+							<p class="mt-1.5 max-w-[560px] text-[0.92rem] leading-relaxed text-muted">{s.body}</p>
 						</div>
 					</div>
 				{/each}
@@ -270,13 +270,13 @@ let openFaq = $state(0);
 					{ k: 'Cost per finished e-book', v: '₦5,000', note: 'One-time, from your E-WIN central wallet' }
 				] as stat}
 					<div class="card p-5">
-						<p class="text-[10px] uppercase tracking-[0.14em] text-faint">{stat.k}</p>
-						<p class="mt-2 font-display text-[32px] text-ink">{stat.v}</p>
-						<p class="mt-1 text-[11px] text-muted">{stat.note}</p>
+						<p class="text-[0.82rem] uppercase tracking-[0.14em] text-faint">{stat.k}</p>
+						<p class="mt-2 font-display text-[2rem] text-ink">{stat.v}</p>
+						<p class="mt-1 text-[0.86rem] text-muted">{stat.note}</p>
 					</div>
 				{/each}
 			</div>
-			<p class="mt-4 text-[10px] text-faint">Platform capabilities, not customer data. Your studio starts empty and fills with your own work.</p>
+			<p class="mt-4 text-[0.82rem] text-faint">Platform capabilities, not customer data. Your studio starts empty and fills with your own work.</p>
 		</div>
 	</section>
 
@@ -286,8 +286,8 @@ let openFaq = $state(0);
 		<div class="relative mx-auto max-w-[1000px] px-5">
 			<div class="text-center">
 				<p class="eyebrow">Pay per finished book.</p>
-				<h2 class="mt-3 font-display text-[34px] leading-tight sm:text-[44px]">₦5,000 per e-book. Nothing until it's done.</h2>
-				<p class="mx-auto mt-4 max-w-[560px] text-[13.5px] leading-relaxed text-muted">
+				<h2 class="mt-3 font-display text-[2.12rem] leading-tight sm:text-[2.75rem]">₦5,000 per e-book. Nothing until it's done.</h2>
+				<p class="mx-auto mt-4 max-w-[560px] text-[0.95rem] leading-relaxed text-muted">
 					No subscriptions, seat fees or credit packs. Every completed e-book unlocks for ₦5,000, charged once from your E-WIN central wallet. Drafting, editing and design are free — you pay only when you decide to keep the finished book.
 				</p>
 			</div>
@@ -296,24 +296,24 @@ let openFaq = $state(0);
 					<div class="p-7 sm:p-9">
 						<div class="flex items-center gap-2">
 							<span class="chip chip-gold">Pay per e-book</span>
-							<span class="text-[11px] text-faint">NGN · Nigeria Naira only</span>
+							<span class="text-[0.86rem] text-faint">NGN · Nigeria Naira only</span>
 						</div>
 						<div class="mt-4 flex items-baseline gap-2">
-							<span class="font-display text-[52px] leading-none text-ink">₦5,000</span>
-							<span class="text-[13px] text-muted">/ completed e-book</span>
+							<span class="font-display text-[3.25rem] leading-none text-ink">₦5,000</span>
+							<span class="text-[0.94rem] text-muted">/ completed e-book</span>
 						</div>
-						<p class="mt-2 text-[12px] text-faint">First 3 pages free · one-time charge from your E-WIN central wallet</p>
+						<p class="mt-2 text-[0.9rem] text-faint">First 3 pages free · one-time charge from your E-WIN central wallet</p>
 						<div class="mt-7 grid gap-x-8 gap-y-2.5 sm:grid-cols-2">
 							{#each ['Unlimited drafts, edits & covers — free', 'All 12 specialist agents, free', 'All 8 craft protocols, free', 'Market & keyword intelligence, free', 'First 3 pages of every book — free', '₦5,000 once, when you unlock', 'EPUB 3, print PDF & source files included', 'Wallet receipt on every unlock', 'Refunded automatically on failed charges', 'Ecosystem-wide wallet, one balance'] as f}
-								<span class="flex items-start gap-2 text-[12px] text-muted"><Icon name="check" size={13} class="mt-0.5 shrink-0 text-teal" /> {f}</span>
+								<span class="flex items-start gap-2 text-[0.9rem] text-muted"><Icon name="check" size={13} class="mt-0.5 shrink-0 text-teal" /> {f}</span>
 							{/each}
 						</div>
 					</div>
 					<div class="flex flex-col justify-center border-t border-gold/15 bg-canvas/40 p-7 lg:border-l lg:border-t-0">
-						<p class="text-[12px] leading-relaxed text-muted">Sign in, create your first book and let the studio draft it. Read the opening pages free, then unlock the finished e-book when you are ready to publish.</p>
+						<p class="text-[0.9rem] leading-relaxed text-muted">Sign in, create your first book and let the studio draft it. Read the opening pages free, then unlock the finished e-book when you are ready to publish.</p>
 						<a href="/login" class="btn btn-primary btn-lg mt-5 w-full">Sign in to publish</a>
 						<a href="/login" class="btn btn-secondary mt-2 w-full">Sign in & connect wallet</a>
-						<p class="mt-4 text-center text-[10px] leading-relaxed text-faint">All amounts in Nigeria Naira (NGN). Wallet debits settle through the E-WIN central hub.</p>
+						<p class="mt-4 text-center text-[0.82rem] leading-relaxed text-faint">All amounts in Nigeria Naira (NGN). Wallet debits settle through the E-WIN central hub.</p>
 					</div>
 				</div>
 			</div>
@@ -324,17 +324,17 @@ let openFaq = $state(0);
 	<section id="faq" class="cv-auto mx-auto max-w-[900px] px-5 py-20">
 		<div class="text-center">
 			<p class="eyebrow">Questions</p>
-			<h2 class="mt-3 font-display text-[32px] sm:text-[40px]">The honest answers.</h2>
+			<h2 class="mt-3 font-display text-[2rem] sm:text-[2.5rem]">The honest answers.</h2>
 		</div>
 		<div class="mt-9 divide-y divide-line rounded-2xl border border-line bg-panel/60">
 			{#each faqs as f, i}
 				<div>
 					<button class="flex w-full items-center gap-4 px-5 py-4 text-left" onclick={() => (openFaq = openFaq === i ? -1 : i)}>
-						<span class="flex-1 text-[13.5px] font-medium text-ink">{f.q}</span>
+						<span class="flex-1 text-[0.95rem] font-medium text-ink">{f.q}</span>
 						<Icon name="chevron-down" size={15} class="shrink-0 text-faint transition-transform {openFaq === i ? 'rotate-180' : ''}" />
 					</button>
 					{#if openFaq === i}
-						<p class="max-w-[760px] px-5 pb-5 text-[12.5px] leading-relaxed text-muted">{f.a}</p>
+						<p class="max-w-[760px] px-5 pb-5 text-[0.92rem] leading-relaxed text-muted">{f.a}</p>
 					{/if}
 				</div>
 			{/each}
@@ -347,8 +347,8 @@ let openFaq = $state(0);
 			<div class="pointer-events-none absolute left-1/2 top-0 h-[300px] w-[600px] -translate-x-1/2 rounded-full bg-gold/[0.08] blur-[100px]"></div>
 			<div class="relative">
 				<p class="eyebrow">Your next book is already in there</p>
-				<h2 class="mx-auto mt-3 max-w-[640px] font-display text-[32px] leading-tight sm:text-[44px]">Stop prompting. Start publishing.</h2>
-				<p class="mx-auto mt-4 max-w-[480px] text-[13px] leading-relaxed text-muted">Sign in, brief your first title, and read the opening three pages free. One unlock of ₦5,000 releases the finished e-book and every download format.</p>
+				<h2 class="mx-auto mt-3 max-w-[640px] font-display text-[2rem] leading-tight sm:text-[2.75rem]">Stop prompting. Start publishing.</h2>
+				<p class="mx-auto mt-4 max-w-[480px] text-[0.94rem] leading-relaxed text-muted">Sign in, brief your first title, and read the opening three pages free. One unlock of ₦5,000 releases the finished e-book and every download format.</p>
 				<div class="mt-7 flex flex-wrap justify-center gap-3">
 					<a class="btn btn-primary btn-lg" href="/login">Open your workspace <Icon name="arrow-right" size={15} /></a>
 				</div>
@@ -360,16 +360,16 @@ let openFaq = $state(0);
 		<div class="mx-auto flex max-w-[1240px] flex-col gap-6 px-5 py-8 sm:flex-row sm:items-center">
 			<div class="flex items-center gap-2.5">
 				<span class="flex h-7 w-7 items-center justify-center rounded-md bg-gradient-to-br from-gold to-gold-deep text-[#201607]"><Icon name="feather" size={14} /></span>
-				<span class="font-display text-[17px]">Scriptora</span>
+				<span class="font-display text-[1.06rem]">Scriptora</span>
 			</div>
-			<p class="text-[11px] text-faint">The enterprise publishing studio. Harmonized from open book-generation systems, rebuilt as one governed pipeline.</p>
-			<div class="flex flex-wrap gap-5 text-[11px] text-muted sm:ml-auto">
+			<p class="text-[0.86rem] text-faint">The enterprise publishing studio. Harmonized from open book-generation systems, rebuilt as one governed pipeline.</p>
+			<div class="flex flex-wrap gap-5 text-[0.86rem] text-muted sm:ml-auto">
 				<a href="#platform" class="hover:text-ink">Platform</a>
 				<a href="#pricing" class="hover:text-ink">Pricing</a>
 				<a href="/login" class="hover:text-ink">Sign in</a>
 				<a href={SITE.ewinEcosystem} class="hover:text-gold" target="_blank" rel="noreferrer">E-WIN ecosystem ↗</a>
 			</div>
 		</div>
-		<div class="border-t border-line px-5 py-4 text-center text-[10px] text-faint">© 2026 Scriptora · Part of the <a class="underline decoration-line-strong underline-offset-2 hover:text-gold" href={SITE.ewinHub} target="_blank" rel="noreferrer">E-WIN Project Ecosystem</a> · Live Convex state, AGNES generation and Cloudflare edge delivery.</div>
+		<div class="border-t border-line px-5 py-4 text-center text-[0.82rem] text-faint">© 2026 Scriptora · Part of the <a class="underline decoration-line-strong underline-offset-2 hover:text-gold" href={SITE.ewinHub} target="_blank" rel="noreferrer">E-WIN Project Ecosystem</a> · Live Convex state, AGNES generation and Cloudflare edge delivery.</div>
 	</footer>
 </main>

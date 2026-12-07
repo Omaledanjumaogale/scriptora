@@ -35,7 +35,6 @@ const pages = [
 	['onboarding.html', 'onboarding'],
 	['admin.html', 'admin console'],
 	['app/library.html', 'library'],
-	['app/analytics.html', 'analytics'],
 	['app/billing.html', 'billing'],
 	['app/settings.html', 'settings'],
 	['app/studio.html', 'agent studio'],

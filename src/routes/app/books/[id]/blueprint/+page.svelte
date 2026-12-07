@@ -46,8 +46,8 @@ function regenerate() {
 			<!-- concept -->
 			<div class="card p-5">
 				<div class="flex items-center justify-between">
-					<h2 class="font-display text-[20px] text-ink">Concept & positioning</h2>
-					<span class="chip !text-[9px]">Editable</span>
+					<h2 class="font-display text-[1.25rem] text-ink">Concept & positioning</h2>
+					<span class="chip !text-[0.78rem]">Editable</span>
 				</div>
 				<div class="mt-4 grid gap-4">
 					<div class="grid gap-4 sm:grid-cols-[1.6fr_.9fr]">
@@ -87,25 +87,25 @@ function regenerate() {
 
 			<!-- themes -->
 			<div class="card p-5">
-				<h2 class="font-display text-[20px] text-ink">Themes, hooks & differentiators</h2>
+				<h2 class="font-display text-[1.25rem] text-ink">Themes, hooks & differentiators</h2>
 				<div class="mt-4 grid gap-5 sm:grid-cols-2">
 					<div>
-						<p class="text-[9px] uppercase tracking-[0.12em] text-faint">Themes</p>
+						<p class="text-[0.78rem] uppercase tracking-[0.12em] text-faint">Themes</p>
 						<ul class="mt-2 space-y-1.5">
-							{#each book.themes as t}<li class="flex items-start gap-2 text-[11.5px] text-muted"><span class="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-gold"></span>{t}</li>{/each}
+							{#each book.themes as t}<li class="flex items-start gap-2 text-[0.88rem] text-muted"><span class="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-gold"></span>{t}</li>{/each}
 						</ul>
 					</div>
 					<div>
-						<p class="text-[9px] uppercase tracking-[0.12em] text-faint">Reader hooks</p>
+						<p class="text-[0.78rem] uppercase tracking-[0.12em] text-faint">Reader hooks</p>
 						<ul class="mt-2 space-y-1.5">
-							{#each book.hooks as t}<li class="flex items-start gap-2 text-[11.5px] text-muted"><span class="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-teal"></span>{t}</li>{/each}
+							{#each book.hooks as t}<li class="flex items-start gap-2 text-[0.88rem] text-muted"><span class="mt-1.5 h-1 w-1 shrink-0 rounded-full bg-teal"></span>{t}</li>{/each}
 						</ul>
 					</div>
 				</div>
 				<div class="mt-4 border-t border-line pt-4">
-					<p class="text-[9px] uppercase tracking-[0.12em] text-faint">Unique selling points</p>
+					<p class="text-[0.78rem] uppercase tracking-[0.12em] text-faint">Unique selling points</p>
 					<div class="mt-2 flex flex-wrap gap-2">
-						{#each book.usps as u}<span class="chip chip-gold !text-[9.5px]">{u}</span>{/each}
+						{#each book.usps as u}<span class="chip chip-gold !text-[0.8rem]">{u}</span>{/each}
 					</div>
 				</div>
 			</div>
@@ -114,10 +114,10 @@ function regenerate() {
 			<div class="card overflow-hidden">
 				<div class="flex items-center justify-between border-b border-line px-5 py-3.5">
 					<div>
-						<h2 class="font-display text-[18px] text-ink">Character system</h2>
-						<p class="mt-0.5 text-[10.5px] text-faint">Want / need / wound / arc. Tier-one characters receive 62% of page oxygen.</p>
+						<h2 class="font-display text-[1.12rem] text-ink">Character system</h2>
+						<p class="mt-0.5 text-[0.84rem] text-faint">Want / need / wound / arc. Tier-one characters receive 62% of page oxygen.</p>
 					</div>
-					<span class="chip !text-[9px]">{book.bible.characters.length} characters</span>
+					<span class="chip !text-[0.78rem]">{book.bible.characters.length} characters</span>
 				</div>
 				<div class="divide-y divide-line">
 					{#each book.bible.characters as c}
@@ -125,11 +125,11 @@ function regenerate() {
 							<div class="flex w-[190px] shrink-0 items-center gap-2.5">
 								<Avatar name={c.name} hue={38} size={28} />
 								<div>
-									<p class="text-[11.5px] text-ink">{c.name}</p>
-									<p class="text-[9px] capitalize text-faint">{c.role} · tier {c.tier}</p>
+									<p class="text-[0.88rem] text-ink">{c.name}</p>
+									<p class="text-[0.78rem] capitalize text-faint">{c.role} · tier {c.tier}</p>
 								</div>
 							</div>
-							<div class="grid flex-1 gap-1 text-[10.5px] sm:grid-cols-2">
+							<div class="grid flex-1 gap-1 text-[0.84rem] sm:grid-cols-2">
 								<p class="text-muted"><span class="text-faint">Want:</span> {c.want}</p>
 								<p class="text-muted"><span class="text-faint">Need:</span> {c.need}</p>
 							</div>
@@ -140,18 +140,18 @@ function regenerate() {
 
 			<!-- style -->
 			<div class="card p-5">
-				<h2 class="font-display text-[20px] text-ink">Style guide</h2>
+				<h2 class="font-display text-[1.25rem] text-ink">Style guide</h2>
 				<div class="mt-4 grid gap-3 sm:grid-cols-2">
 					{#each [['POV', book.bible.styleGuide.pov], ['Tense', book.bible.styleGuide.tense], ['Narrative distance', book.bible.styleGuide.distance], ['Dialogue', book.bible.styleGuide.dialogue]] as [k, v]}
 						<div class="rounded-lg border border-line bg-white/[0.02] p-3">
-							<p class="text-[9px] uppercase tracking-[0.1em] text-faint">{k}</p>
-							<p class="mt-1 text-[11px] leading-relaxed text-muted">{v}</p>
+							<p class="text-[0.78rem] uppercase tracking-[0.1em] text-faint">{k}</p>
+							<p class="mt-1 text-[0.86rem] leading-relaxed text-muted">{v}</p>
 						</div>
 					{/each}
 				</div>
 				<div class="mt-3 rounded-lg border border-rose/15 bg-rose/[0.04] p-3">
-					<p class="text-[9px] uppercase tracking-[0.1em] text-rose">Avoid</p>
-					<p class="mt-1 text-[11px] leading-relaxed text-muted">{book.bible.styleGuide.avoid}</p>
+					<p class="text-[0.78rem] uppercase tracking-[0.1em] text-rose">Avoid</p>
+					<p class="mt-1 text-[0.86rem] leading-relaxed text-muted">{book.bible.styleGuide.avoid}</p>
 				</div>
 			</div>
 		</div>
@@ -160,15 +160,15 @@ function regenerate() {
 		<div class="space-y-5">
 			<div class="card p-5">
 				<p class="eyebrow">Canon locks</p>
-				<p class="mt-1 text-[11px] leading-relaxed text-muted">Invariants the continuity auditor enforces. Locked rules require a deliberate revision to change.</p>
+				<p class="mt-1 text-[0.86rem] leading-relaxed text-muted">Invariants the continuity auditor enforces. Locked rules require a deliberate revision to change.</p>
 				<div class="mt-4 space-y-2.5">
 					{#each book.bible.canon as rule}
 						<div class="rounded-lg border border-line bg-white/[0.02] p-2.5">
 							<div class="flex items-center justify-between">
-								<span class="text-[8.5px] uppercase tracking-[0.1em] text-faint">{rule.scope}</span>
-								<span class="chip !px-1.5 !py-0 !text-[8px] {rule.status === 'locked' ? 'chip-gold' : ''}">{rule.status}</span>
+								<span class="text-[0.75rem] uppercase tracking-[0.1em] text-faint">{rule.scope}</span>
+								<span class="chip !px-1.5 !py-0 !text-[0.75rem] {rule.status === 'locked' ? 'chip-gold' : ''}">{rule.status}</span>
 							</div>
-							<p class="mt-1 text-[10.5px] leading-relaxed text-muted">{rule.rule}</p>
+							<p class="mt-1 text-[0.84rem] leading-relaxed text-muted">{rule.rule}</p>
 						</div>
 					{/each}
 				</div>
@@ -176,22 +176,22 @@ function regenerate() {
 
 			<div class="card p-5">
 				<p class="eyebrow">Voice anchor</p>
-				<p class="mt-2 rounded-lg border border-line bg-canvas/50 p-3 font-display text-[12.5px] leading-relaxed text-ink/90">“{book.config.styleAnchor}”</p>
-				<div class="mt-3 flex items-center justify-between text-[10px] text-faint">
+				<p class="mt-2 rounded-lg border border-line bg-canvas/50 p-3 font-display text-[0.92rem] leading-relaxed text-ink/90">“{book.config.styleAnchor}”</p>
+				<div class="mt-3 flex items-center justify-between text-[0.82rem] text-faint">
 					<span>Model</span><span class="mono text-muted">{book.config.model}</span>
 				</div>
-				<div class="mt-1.5 flex items-center justify-between text-[10px] text-faint">
+				<div class="mt-1.5 flex items-center justify-between text-[0.82rem] text-faint">
 					<span>Temperature</span><span class="mono text-muted">{book.config.temperature}</span>
 				</div>
-				<div class="mt-1.5 flex items-center justify-between text-[10px] text-faint">
+				<div class="mt-1.5 flex items-center justify-between text-[0.82rem] text-faint">
 					<span>Autonomy</span><span class="capitalize text-muted">{book.config.autonomy}</span>
 				</div>
 			</div>
 
 			{#if !approved}
 				<div class="card border-gold/25 bg-gold/[0.05] p-5">
-					<p class="flex items-center gap-2 text-[12px] font-medium text-gold"><Icon name="shield" size={15} /> Human approval gate</p>
-					<p class="mt-2 text-[11px] leading-relaxed text-muted">Drafting is blocked until the blueprint is approved. This protects the canon from drift before a single chapter is written.</p>
+					<p class="flex items-center gap-2 text-[0.9rem] font-medium text-gold"><Icon name="shield" size={15} /> Human approval gate</p>
+					<p class="mt-2 text-[0.86rem] leading-relaxed text-muted">Drafting is blocked until the blueprint is approved. This protects the canon from drift before a single chapter is written.</p>
 					<button class="btn btn-primary mt-4 w-full" onclick={approve}><Icon name="check" size={14} /> Approve blueprint</button>
 				</div>
 			{/if}

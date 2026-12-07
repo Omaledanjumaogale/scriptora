@@ -60,15 +60,15 @@ function dismiss() {
 				<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M5 3h11a3 3 0 0 1 3 3v15H8a3 3 0 0 1-3-3z"/><path d="M9 8h6M9 12h6M9 16h3"/></svg>
 			</span>
 			<div class="min-w-0 flex-1">
-				<p class="text-[12.5px] font-semibold text-ink">Install Scriptora on this device</p>
+				<p class="text-[0.92rem] font-semibold text-ink">Install Scriptora on this device</p>
 				{#if expanded}
-					<ol class="mt-2 space-y-1 text-[11px] leading-relaxed text-muted">
+					<ol class="mt-2 space-y-1 text-[0.86rem] leading-relaxed text-muted">
 						<li>1 · Tap the <span class="font-semibold text-ink">Share</span> button in Safari's toolbar.</li>
 						<li>2 · Scroll and tap <span class="font-semibold text-ink">Add to Home Screen</span>.</li>
 						<li>3 · Tap <span class="font-semibold text-ink">Add</span> — Scriptora opens full-screen with offline support.</li>
 					</ol>
 				{:else}
-					<p class="mt-1 text-[11px] leading-relaxed text-muted">
+					<p class="mt-1 text-[0.86rem] leading-relaxed text-muted">
 						Install as an app to keep writing offline — your work syncs when you reconnect.
 					</p>
 				{/if}

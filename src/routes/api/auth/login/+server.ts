@@ -59,7 +59,7 @@ export const POST: RequestHandler = async (event) => {
 
 	try {
 		const check = await checkPasswordAccount(event, email, password);
-		if (!check.ok) return json({ error: 'Invalid email or password.', reason: check.reason }, { status: 401 });
+		if (!check.ok) return json({ error: 'Invalid email or password.' }, { status: 401 });
 		const account = await findAccount(event, email);
 		if (!account) return json({ error: 'Invalid email or password.' }, { status: 401 });
 		const session = await issueUserSession(event, {
@@ -71,6 +71,8 @@ export const POST: RequestHandler = async (event) => {
 		});
 		return json({ ok: true, user: session, role: account.role });
 	} catch (error) {
-		return json({ error: 'Account storage is unreachable — try again shortly.', detail: error instanceof Error ? error.message : String(error) }, { status: 503 });
+		// Log server-side only: the client never receives storage internals.
+		console.error('login: account storage unavailable', error);
+		return json({ error: 'Account storage is unreachable — try again shortly.' }, { status: 503 });
 	}
 };

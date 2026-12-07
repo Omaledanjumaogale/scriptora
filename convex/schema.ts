@@ -162,7 +162,7 @@ export default defineSchema({
 		bookCount: v.optional(v.number()),
 		wordCount: v.optional(v.number()),
 		schemaVersion: v.number(),
-		source: v.union(v.literal('seed'), v.literal('live'), v.literal('imported')),
+		source: v.union(v.literal('live'), v.literal('imported'), v.literal('empty')),
 		createdAt: v.string(),
 		updatedAt: v.string()
 	})

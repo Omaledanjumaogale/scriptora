@@ -53,39 +53,39 @@ function onKey(e: KeyboardEvent) {
 			<div class="flex items-center gap-2.5 border-b border-line px-4">
 				<Icon name="search" size={16} class="text-faint" />
 				<input
-					class="h-12 flex-1 bg-transparent text-[13px] text-ink outline-none placeholder:text-faint"
+					class="h-12 flex-1 bg-transparent text-[0.94rem] text-ink outline-none placeholder:text-faint"
 					placeholder="Search books, specialists, actions…"
 					bind:value={q}
 					use:focusOnMount
 				/>
-				<kbd class="mono rounded border border-line px-1.5 py-0.5 text-[9px] text-faint">ESC</kbd>
+				<kbd class="mono rounded border border-line px-1.5 py-0.5 text-[0.78rem] text-faint">ESC</kbd>
 			</div>
 			<div class="max-h-[60vh] overflow-y-auto p-2">
 				{#if bookResults.length}
-					<p class="px-2 pb-1 pt-2 text-[9px] font-semibold uppercase tracking-[0.14em] text-faint">Books</p>
+					<p class="px-2 pb-1 pt-2 text-[0.78rem] font-semibold uppercase tracking-[0.14em] text-faint">Books</p>
 					{#each bookResults as book}
 						<button class="flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left hover:bg-white/[0.05]" onclick={() => select(`/app/books/${book.id}`)}>
-							<span class="flex h-8 w-6 shrink-0 items-center justify-center rounded-[2px] bg-gradient-to-br from-panel-3 to-canvas text-[7px] text-gold">◈</span>
+							<span class="flex h-8 w-6 shrink-0 items-center justify-center rounded-[2px] bg-gradient-to-br from-panel-3 to-canvas text-[0.7rem] text-gold">◈</span>
 							<span class="min-w-0 flex-1">
-								<span class="block truncate text-[12.5px] text-ink">{book.title}</span>
-								<span class="block truncate text-[10px] text-faint">{book.genre} · {book.stage}</span>
+								<span class="block truncate text-[0.92rem] text-ink">{book.title}</span>
+								<span class="block truncate text-[0.82rem] text-faint">{book.genre} · {book.stage}</span>
 							</span>
 							<Icon name="arrow-up-right" size={13} class="text-faint" />
 						</button>
 					{/each}
 				{/if}
 				{#if actionResults.length}
-					<p class="px-2 pb-1 pt-3 text-[9px] font-semibold uppercase tracking-[0.14em] text-faint">Actions</p>
+					<p class="px-2 pb-1 pt-3 text-[0.78rem] font-semibold uppercase tracking-[0.14em] text-faint">Actions</p>
 					{#each actionResults as a}
 						<button class="flex w-full items-center gap-3 rounded-lg px-2.5 py-2 text-left hover:bg-white/[0.05]" onclick={() => select(a.href)}>
 							<span class="flex h-7 w-7 items-center justify-center rounded-md border border-line bg-white/[0.03] text-muted"><Icon name={a.icon} size={14} /></span>
-							<span class="flex-1 text-[12.5px] text-ink">{a.label}</span>
-							<span class="text-[10px] text-faint">{a.hint}</span>
+							<span class="flex-1 text-[0.92rem] text-ink">{a.label}</span>
+							<span class="text-[0.82rem] text-faint">{a.hint}</span>
 						</button>
 					{/each}
 				{/if}
 				{#if !bookResults.length && !actionResults.length}
-					<p class="px-3 py-8 text-center text-[12px] text-faint">No matches. Try a book title or an action.</p>
+					<p class="px-3 py-8 text-center text-[0.9rem] text-faint">No matches. Try a book title or an action.</p>
 				{/if}
 			</div>
 		</div>

@@ -39,6 +39,7 @@ export const POST: RequestHandler = async (event) => {
 		return json({ ok: true, user: session, role: 'user' });
 	} catch (error) {
 		if (error instanceof AccountError) return json({ error: error.message }, { status: error.status });
-		return json({ error: 'Account storage is unreachable — try again shortly.', detail: error instanceof Error ? error.message : String(error) }, { status: 503 });
+		console.error('register: account storage unavailable', error);
+		return json({ error: 'Account storage is unreachable — try again shortly.' }, { status: 503 });
 	}
 };

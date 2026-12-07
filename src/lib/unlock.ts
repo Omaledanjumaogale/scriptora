@@ -14,7 +14,7 @@ export async function unlockBook(bookId: string, bookTitle: string): Promise<voi
 	const charge = await chargeEbook(bookId, bookTitle);
 	if (charge.mode === 'admin') {
 		// Super operator: unlimited access — no debit, no referral commission.
-		studio.recordPurchase(bookId, bookTitle, 'granted', 'operator-pass');
+		studio.recordPurchase(bookId, bookTitle, 'admin', 'operator-pass');
 		studio.notify('Included with operator access — the complete book is unlocked.');
 		return;
 	}
