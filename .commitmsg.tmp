@@ -1,12 +1,6 @@
-fix(health): report Convex from observed state, not from a configured URL
+refactor(store): drop the duplicated save and dead ternary in remote pull
 
-The disciplined-cuttlefish-2 deployment is over its free-plan limits, so every
-query and HTTP action returns Server Error. `/api/health` used to infer
-`convex: true` from the presence of a URL, which hid the outage. Presence now
-requires an explicit CONVEX_HEALTHY=true binding that is only set while the
-deployment answers.
-
-Also align the Convex schema with the single per-book plan (the bootstrap
-mutation wrote plan 'per-book' into a union of trial/studio/enterprise, which
-made `convex deploy` fail its typecheck) and replace the stale demo note in
-the schema header with the R2 control-plane description.
+pullRemote no longer writes the workspace to localStorage twice, and the
+`data.mode === 'offline' ? 'offline' : 'offline'` expression collapses into a
+single status assignment with a comment explaining why every non-live answer
+ends offline.

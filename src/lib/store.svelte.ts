@@ -248,7 +248,6 @@ class StudioStore {
 				});
 				this.suppressSync = false;
 				this.applyPreferences();
-				this.saveLocal();
 				this.syncStatus = 'live';
 				this.syncError = '';
 				this.saveLocal();
@@ -263,7 +262,9 @@ class StudioStore {
 				await this.pushRemote('empty');
 				return;
 			}
-			this.syncStatus = data.mode === 'offline' ? 'offline' : 'offline';
+			// Any non-live answer (offline, or a workspace key we could not
+			// publish) leaves the UI offline with the reason attached.
+			this.syncStatus = 'offline';
 			this.syncError = data.error ?? '';
 		} catch (error) {
 			this.syncStatus = 'offline';
