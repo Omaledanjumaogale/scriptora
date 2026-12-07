@@ -147,9 +147,8 @@ export default defineSchema({
 		.index('by_book', ['bookId']),
 
 	/**
-	 * Live sync document for the scriptable studio. The demo can run entirely
-	 * client-side; this table holds the authoritative workspace snapshot once a
-	 * signed-in member or the super admin saves it.
+	 * Live sync document for the studio: one row per workspace key, holding the
+	 * aggregates the admin overview needs and the R2 pointer to the payload.
 	 */
 	// Thin control-plane record. The serialized AppState bulk payload lives in
 	// R2 at `r2Key`; `state` is only populated for legacy inline documents.

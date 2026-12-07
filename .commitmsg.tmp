@@ -1,6 +1,1 @@
-refactor(store): drop the duplicated save and dead ternary in remote pull
-
-pullRemote no longer writes the workspace to localStorage twice, and the
-`data.mode === 'offline' ? 'offline' : 'offline'` expression collapses into a
-single status assignment with a comment explaining why every non-live answer
-ends offline.
+docs(convex): describe the studioStates row as it now behaves
