@@ -205,7 +205,7 @@ const syncTone = $derived(
 				<span class="whitespace-nowrap text-[0.82rem] font-semibold uppercase tracking-[0.12em] text-gold">Pay per book</span>
 				<span class="text-[0.82rem] text-faint">{naira(BOOK_PRICE_NAIRA)}/e-book</span>
 			</div>
-			<p class="mt-1.5 text-[0.86rem] leading-snug text-muted">Full manuscript plus every format, debited once from your E-WIN wallet.</p>
+			<p class="mt-1.5 text-[0.86rem] leading-snug text-muted">Full manuscript plus every export format, debited once from your E-WIN wallet.</p>
 			<div class="mt-2.5 flex items-center justify-between text-[0.82rem] text-faint">
 				<span>E-books unlocked</span>
 				<span class="mono">{purchases.length}</span>
