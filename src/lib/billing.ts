@@ -56,7 +56,7 @@ export async function walletStatus(): Promise<WalletStatus> {
 
 function insufficient(): Error {
 	return new Error(
-		`Your E-WIN central wallet balance is too low for this book (${nairaKobo(BOOK_PRICE_KOBO)}). Top up in the E-WIN hub and try again.`
+		`Your E-WIN central wallet balance is too low for this book ({nairaKobo(BOOK_PRICE_KOBO)}). Top up in the E-WIN hub and try again.`
 	);
 }
 

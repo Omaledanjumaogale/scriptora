@@ -45,7 +45,7 @@ function openHub() {
 
 <svelte:head><title>Billing — Scriptora</title></svelte:head>
 
-<PageHeader eyebrow="Billing" title="{naira(BOOK_PRICE_NAIRA)} per finished e-book. Nothing before that." description={`Scriptora is NGN-only. Creating, drafting, editing and cover design are free. Reading the first ${PREVIEW_PAGES} pages is free. Unlocking a completed e-book — the full manuscript and every download format — is a one-time ${naira(BOOK_PRICE_NAIRA)} from your E-WIN central wallet.`}>
+<PageHeader eyebrow="Billing" title="{naira(BOOK_PRICE_NAIRA)} per finished e-book. Nothing before that." description={`Scriptora is NGN-only. Creating, drafting, editing and cover design are free. Reading the first ${PREVIEW_PAGES} pages is free. Unlocking a completed e-book — the full manuscript and every download format — is a one-time debit of {naira(BOOK_PRICE_NAIRA)} from your E-WIN central wallet.`}>
 	<span class="chip chip-success"><Icon name="check-circle" size={12} /> NGN · Nigeria Naira</span>
 	<button class="btn btn-secondary" onclick={openHub}><Icon name="external" size={14} /> E-WIN hub wallet</button>
 </PageHeader>
@@ -87,7 +87,7 @@ function openHub() {
 					{#each [
 						['1 · Write for free', 'Create books, run the drafting pipeline, edit and design covers. No charge at any step.'],
 						['2 · Export to publish', 'Build the validated EPUB 3 or print-ready PDF — that is the completed e-book.'],
-						[`${PREVIEW_PAGES} · ${naira(BOOK_PRICE_NAIRA)} debited`, 'The E-WIN central wallet is charged at export; a receipt lands in your ledger instantly.']
+						[`${PREVIEW_PAGES} pages · {naira(BOOK_PRICE_NAIRA)} debited`, 'The E-WIN central wallet is charged at export; a receipt lands in your ledger instantly.']
 					] as [k, v]}
 						<div class="rounded-lg border border-line bg-white/[0.02] p-3">
 							<p class="text-[0.82rem] font-semibold text-gold">{k}</p>

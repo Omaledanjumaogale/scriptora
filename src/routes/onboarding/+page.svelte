@@ -1,32 +1,31 @@
 <script lang="ts">
 import { studio } from '$lib/store.svelte';
+import { SPECIALISTS } from '$lib/roster';
 import { goto } from '$app/navigation';
-import { BOOK_PRICE_NAIRA } from '$lib/money';
+import { BOOK_PRICE_NAIRA, naira } from '$lib/money';
 import Icon from '$lib/components/Icon.svelte';
 
 let step = $state(0);
 let company = $state('');
 let email = $state(studio.user?.email ?? '');
-let card = $state('');
 let activating = $state(false);
 
 const steps = ['Workspace', 'Plan', 'Confirm'];
 
 function activate() {
+	if (activating) return;
 	activating = true;
-	setTimeout(() => {
-		studio.activatePlan(email, company);
-		goto('/app');
-	}, 900);
+	studio.activatePlan(email, company);
+	goto('/app');
 }
 
 const included = [
 	'Writing, drafting and editing — free',
-	'All 12 specialist agents and 8 craft protocols — free',
+	`All ${SPECIALISTS.length} specialist agents and 8 craft protocols — free`,
 	'Market, keyword and comparable-title intelligence — free',
 	'Cover design system with front / back / spine — free',
 	'Editable source exports (MD, HTML, TXT, JSON) — free',
-	'₦5,000 per completed e-book (EPUB 3 or print PDF)',
+	`{naira(BOOK_PRICE_NAIRA)} per completed e-book (EPUB 3 or print PDF)`,
 	'Debited from your E-WIN central wallet at export',
 	'Receipts and automatic refunds on failed builds'
 ];
@@ -71,20 +70,12 @@ const included = [
 						</div>
 						<div class="grid gap-4 sm:grid-cols-2">
 							<div>
-								<label class="label" for="seats">Seats</label>
-								<select id="seats" class="select">
-									<option>10 seats — included</option>
-									<option>25 seats — contact sales</option>
-									<option>50 seats — contact sales</option>
-								</select>
+								<label class="label" for="seats">Team seats</label>
+								<p id="seats" class="input flex items-center text-[0.88rem] text-muted">Unlimited — invite collaborators from Settings</p>
 							</div>
 							<div>
 								<label class="label" for="region">Data region</label>
-								<select id="region" class="select">
-									<option>US East</option>
-									<option>EU West</option>
-									<option>UK</option>
-								</select>
+								<p id="region" class="input flex items-center text-[0.88rem] text-muted">EU West · Convex eu-west-1 + Cloudflare R2</p>
 							</div>
 						</div>
 					</div>
@@ -94,7 +85,7 @@ const included = [
 				{:else if step === 1}
 					<p class="eyebrow">Step 2 — Billing</p>
 					<h1 class="mt-2 font-display text-[1.88rem] leading-tight">Pay per finished book.</h1>
-					<p class="mt-2 text-[0.94rem] text-muted">Everything before export is free. Each completed, downloadable e-book is ₦5,000 (NGN), debited from your E-WIN central wallet.</p>
+					<p class="mt-2 text-[0.94rem] text-muted">Everything before export is free. Each completed, downloadable e-book is {naira(BOOK_PRICE_NAIRA)} (NGN), debited from your E-WIN central wallet.</p>
 					<div class="mt-6 rounded-xl border border-gold/25 bg-gold/[0.05] p-5">
 						<div class="flex items-baseline justify-between">
 							<div>
@@ -108,12 +99,7 @@ const included = [
 						</div>
 					</div>
 					<div class="mt-5">
-						<label class="label" for="card">E-WIN central wallet</label>
-						<div class="relative">
-							<input id="card" class="input pr-20" bind:value={card} placeholder="wallet ID" />
-							<span class="absolute right-3 top-1/2 -translate-y-1/2 text-[0.82rem] uppercase tracking-wider text-faint">NGN</span>
-						</div>
-						<p class="mt-1.5 text-[0.82rem] text-faint">Exports quote, hold and settle ₦5,000 per e-book through the E-WIN central hub.</p>
+						<p class="text-[0.82rem] text-faint">Every unlock quotes, holds and settles {naira(BOOK_PRICE_NAIRA)} through the E-WIN central wallet hub. No card details are collected here.</p>
 					</div>
 					<div class="mt-7 flex items-center justify-between">
 						<button class="btn btn-ghost" onclick={() => (step = 0)}><Icon name="arrow-left" size={14} /> Back</button>
@@ -124,7 +110,7 @@ const included = [
 					<h1 class="mt-2 font-display text-[1.88rem] leading-tight">Ready to open the studio.</h1>
 					<p class="mt-2 text-[0.94rem] text-muted">You can invite your team and connect providers from Settings after activation.</p>
 					<div class="mt-6 divide-y divide-line rounded-xl border border-line">
-						{#each [['Workspace', company], ['Billing email', email], ['Billing model', 'Pay per e-book — NGN'], ['Per e-book', `₦${BOOK_PRICE_NAIRA.toLocaleString('en-NG')} · EPUB / print PDF`], ['Wallet', 'E-WIN central wallet'], ['Drafting & editing', 'Free']] as [k, v]}
+						{#each [['Workspace', company], ['Billing email', email], ['Billing model', 'Pay per e-book — NGN'], ['Per e-book', `{naira(BOOK_PRICE_NAIRA)} · EPUB / print PDF`], ['Wallet', 'E-WIN central wallet'], ['Drafting & editing', 'Free']] as [k, v]}
 							<div class="flex items-center justify-between px-4 py-3">
 								<span class="text-[0.88rem] text-faint">{k}</span>
 								<span class="text-[0.9rem] text-ink">{v}</span>
@@ -149,18 +135,18 @@ const included = [
 					<p class="mt-2 font-display text-[1.18rem] leading-snug text-ink">A production line, not a prompt.</p>
 					<p class="mt-2 text-[0.88rem] leading-relaxed text-muted">Scriptora replaces the stack of disconnected tools authors use to plan, draft, edit, design and package a book.</p>
 					<div class="mt-4 space-y-2.5">
-						{#each [['book', 'Unlimited manuscripts'], ['agents', '12 specialists'], ['palette', 'Cover design system'], ['file', '6 export formats'], ['shield', 'Approval & audit']] as [icon, label]}
+						{#each [['book', 'Unlimited manuscripts'], ['agents', `${SPECIALISTS.length} specialists`], ['palette', 'Cover design system'], ['file', '6 export formats'], ['shield', 'Approval & audit']] as [icon, label]}
 							<div class="flex items-center gap-2.5 text-[0.88rem] text-muted"><Icon name={icon} size={14} class="text-gold" />{label}</div>
 						{/each}
 					</div>
 				</div>
 				<div class="card p-5">
-					<p class="text-[0.82rem] uppercase tracking-[0.14em] text-faint">Included in your studio</p>
+					<p class="text-[0.82rem] uppercase tracking-[0.14em] text-faint">What the pipeline hands you</p>
 					<div class="mt-3 space-y-3">
-						{#each [['The Cartographer of Silence', '48,620 words · editing'], ['The Attention Ledger', '4 chapters · drafting'], ['Salt Houses', 'series blueprint'], ['The Long Inventory', 'published']] as [t, d]}
+						{#each [['Blueprint → outline → draft', 'Locked story bible, scene circuits'], ['Editorial → cover design', 'Line edit, continuity audit, cover systems'], ['Export', 'EPUB 3, print PDF and editable sources']] as [stage, detail]}
 							<div>
-								<p class="text-[0.88rem] text-ink">{t}</p>
-								<p class="text-[0.82rem] text-faint">{d}</p>
+								<p class="text-[0.88rem] text-ink">{stage}</p>
+								<p class="text-[0.82rem] text-faint">{detail}</p>
 							</div>
 						{/each}
 					</div>

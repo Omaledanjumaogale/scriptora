@@ -36,7 +36,7 @@ function filename(ext: string) {
 	return `${(book?.title ?? 'manuscript').replace(/[^a-z0-9]+/gi, '-').toLowerCase()}-scriptora.${ext}`;
 }
 
-/** Every download is gated on a settled ${price} entitlement. */
+/** Every download is gated on a settled ₦5,000 entitlement (see `price`). */
 function gate(): boolean {
 	if (!book) return false;
 	if (studio.isEntitled(book.id)) return true;
@@ -154,7 +154,7 @@ function validate() {
 	<PageHeader
 		eyebrow="Production"
 		title="Ship a book, not a document."
-		description={`${drafted} of ${book.chapters.length} chapters have prose. Reading the first three pages is free; unlocking the complete e-book is a one-time ${price} from your E-WIN central wallet and covers the full manuscript plus every format below.`}
+		description={`${drafted} of ${book.chapters.length} chapters have prose. Reading the first three pages is free; unlocking the complete e-book is a one-time debit of {price} from your E-WIN central wallet and covers the full manuscript plus every format below.`}
 	>
 		<a class="btn btn-secondary" href={`/app/books/${book.id}/read`}><Icon name="book-open" size={14} /> Read preview</a>
 		<button class="btn btn-secondary" onclick={validate}><Icon name="shield" size={14} /> Validate package</button>
@@ -205,7 +205,7 @@ function validate() {
 				<div class="card flex flex-wrap items-center gap-3 border-teal/25 bg-teal/[0.05] p-4">
 					<span class="flex h-8 w-8 items-center justify-center rounded-lg bg-teal/15 text-teal"><Icon name="check" size={15} /></span>
 					<div class="min-w-0 flex-1">
-						<p class="text-[0.9rem] font-semibold text-ink">Unlocked{entitlement?.mode === 'admin' ? ' by the studio operator' : ` · ${price} paid`}</p>
+						<p class="text-[0.9rem] font-semibold text-ink">Unlocked{entitlement?.mode === 'admin' ? ' by the studio operator' : ` · {price} paid`}</p>
 						<p class="text-[0.82rem] text-muted">{entitlement ? new Date(entitlement.at).toLocaleString('en-NG', { dateStyle: 'medium', timeStyle: 'short' }) : ''} · complete manuscript and every format below.</p>
 					</div>
 					<a class="btn btn-secondary btn-sm" href={`/app/books/${book.id}/read`}><Icon name="book-open" size={13} /> Read the book</a>

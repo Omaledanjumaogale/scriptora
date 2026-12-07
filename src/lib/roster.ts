@@ -1,11 +1,12 @@
 import type { PipelineKind } from './pipeline';
 
 /**
- * The twelve-agent specialist roster — one source of truth shared by the
- * author-facing roster (/app/agents), the Agent Studio sidebar and the
- * super-admin fleet view. `model` is the routing contract each specialist is
- * bound to; `kind` is the pipeline it serves, which is how live status is
- * derived (never invented).
+ * The specialist roster — one source of truth shared by the author-facing
+ * roster (/app/agents), the Agent Studio sidebar and the super-admin fleet
+ * view. `model` is the routing contract each specialist is bound to; `kind`
+ * is the pipeline it serves, which is how live status is derived (never
+ * invented). Surfaces read `SPECIALISTS.length` instead of hard-coding a
+ * headcount, so copy can never drift from the roster again.
  */
 export type Specialist = {
 	id: string;
@@ -26,6 +27,7 @@ export const SPECIALISTS: Specialist[] = [
 	{ id: 'writer', name: 'Chapter Writer', icon: 'feather', role: 'Drafts complete chapters with a re-applied voice anchor.', model: 'agnes-3.0-flash', kind: 'draft' },
 	{ id: 'editor', name: 'Editor', icon: 'pen', role: 'Line edits for clarity, rhythm and voice; applies the AI-ism sweep.', model: 'studio-editor-1', kind: 'editorial' },
 	{ id: 'continuity', name: 'Continuity Auditor', icon: 'shield', role: 'Checks every claim against canon and the narrative graph.', model: 'studio-editor-1', kind: 'editorial' },
+	{ id: 'pacing', name: 'Pacing Analyst', icon: 'pulse', role: 'Reads tension, scene length and chapter rhythm across the arc.', model: 'studio-editor-1', kind: 'editorial' },
 	{ id: 'designer', name: 'Cover Designer', icon: 'palette', role: 'Builds cover directions, typography and back-cover copy.', model: 'studio-design-1', kind: 'design' },
 	{ id: 'producer', name: 'Production', icon: 'download', role: 'Assembles front/back matter, EPUB, PDF and validation.', model: 'studio-format-1', kind: 'export' }
 ];

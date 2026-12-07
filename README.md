@@ -90,8 +90,7 @@ opens standalone with the manifest `display: standalone`.
 | Book workspace | Overview, blueprint, outline, chapters, story bible, craft, market, cover, exports, runs |
 | Chapter editor | Markdown manuscript, split/read view, scene plan, health, approve, scan, AI draft |
 | Agent Studio | Pipeline launcher, live steps and logs, cost/token accounting, routing, human gates |
-| Specialists | Twelve agents with mandates, models, protocols and guardrails (operator roster now in the super-admin console) |
-| Analytics | Throughput, spend, quality, genre mix, protocol coverage |
+| Specialists | The twelve-agent roster with mandates, models and guardrails, plus live busy/idle state derived from running pipelines; the super-admin console mirrors it as the fleet view |
 | Billing | ₦5,000-per-e-book model, live E-WIN central wallet balance, debit ledger |
 | Settings | Workspace, members, provider routing, protocol defaults, exports |
 

@@ -4,8 +4,15 @@ import Icon from '$lib/components/Icon.svelte';
 import { goto } from '$app/navigation';
 import { SITE } from '$lib/config';
 import type { CoverDesign } from '$lib/types';
+import { SPECIALISTS } from '$lib/roster';
+import { BOOK_PRICE_KOBO, PREVIEW_PAGES, REFERRAL_COMMISSION_KOBO, nairaKobo } from '$lib/money';
 
 let menuOpen = $state(false);
+
+/** Agent count and prices come from the same constants the product enforces. */
+const agentCount = SPECIALISTS.length;
+const agentWord = agentCount === 12 ? 'Twelve' : String(agentCount);
+const price = nairaKobo(BOOK_PRICE_KOBO);
 
 /** Static showcase covers — no workspace data is read on the marketing page. */
 type Showcase = { title: string; subtitle: string; author: string; cover: Pick<CoverDesign, 'palette' | 'motif' | 'typography'>; label: string };
@@ -27,7 +34,7 @@ const steps = [
 
 const pillars = [
 	{ icon: 'brain', title: 'Story bible & canon locks', body: 'Characters, world rules, timeline, glossary and locked invariants. Every chapter is checked against canon before it is allowed to ship.', tag: 'From LibriScribe + writing-template-for-ai' },
-	{ icon: 'agents', title: 'Twelve specialist agents', body: 'Concept, research, outliner, character, worldbuilder, drafter, editor, continuity, pacing, fact-check, design and production. Narrow roles, explicit permissions.', tag: 'From LibriScribe multi-agent system' },
+	{ icon: 'agents', title: `${agentWord} specialist agents`, body: `${SPECIALISTS.map((s) => s.name).join(', ')}. Narrow roles, explicit permissions.`, tag: 'From LibriScribe multi-agent system' },
 	{ icon: 'layers', title: 'Fractal scene architecture', body: 'Each scene must complete a circuit of change: want, crossing, search, find, cost, return, change. The craft engine audits every scene before drafting.', tag: 'From the fractal scene protocol' },
 	{ icon: 'feather', title: 'Voice preservation', body: 'AI-ism suppression and semantic-gradient passes protect the sentence. Genre routing disables the rules that would mislead nonfiction or poetry.', tag: 'From prose-quality protocols' },
 	{ icon: 'target', title: 'Market intelligence', body: 'Comparable titles, keyword opportunity, price bands, demand signals and a chapter-level cost estimate — before you commit the budget.', tag: 'From the KDP research toolkit' },
@@ -39,7 +46,7 @@ const pillars = [
 const faqs = [
 	{ q: 'Is this a toy that writes one generic chapter?', a: 'No. Scriptora is a production line: a locked story bible, scene-level architecture, a drafting pipeline with a persistent voice anchor, and editorial passes that run as separate, inspectable stages. Your workspace starts empty, and every manuscript in it is one you commissioned.' },
 	{ q: 'Can I use my own model provider?', a: 'Yes. Bring OpenAI, Anthropic, Google, OpenRouter, Bedrock or a self-hosted endpoint. The Studio Engine is included for local drafting, and every agent can be routed to a different model with a fallback chain and a per-run budget cap.' },
-	{ q: 'What does an e-book cost?', a: '₦5,000 once per completed e-book, charged from your E-WIN central wallet when you unlock it. The first three pages of every book are free, and everything before the unlock is free too: creating books, drafting with all twelve specialists, editing, cover design and previews. All money on the platform is in Nigeria Naira.' },
+	{ q: 'What does an e-book cost?', a: `${price} once per completed e-book, charged from your E-WIN central wallet when you unlock it. The first ${PREVIEW_PAGES} pages of every book are free, and everything before the unlock is free too: creating books, drafting with all ${agentCount} specialists, editing, cover design and previews. Your referrer earns ${nairaKobo(REFERRAL_COMMISSION_KOBO)} on that unlock. All money on the platform is in Nigeria Naira.` },
 	{ q: 'Do I own the copyright?', a: 'You own the manuscript, the cover, the exports and the underlying project data. Scriptora claims no rights over your work and does not train on your manuscripts. Human authorship and disclosure obligations remain yours to manage in your market.' },
 	{ q: 'How does the continuity engine actually work?', a: 'Every project maintains a story bible with locked canon, a narrative graph of entities and events, and a set of invariants. Before a chapter is accepted, the auditor resolves references against that graph and raises findings by severity. High-severity findings require a human decision.' },
 	{ q: 'Can my team work together?', a: 'Owners, editors, authors and viewers have distinct permissions. Editorial comments, approvals and version history are attributed. The audit log records who changed what and which agent produced it.' }
@@ -109,7 +116,7 @@ let openFaq = $state(0);
 					<span class="shimmer-text">Run the studio.</span>
 				</h1>
 				<p class="mt-6 max-w-[540px] text-[0.96rem] leading-relaxed text-muted sm:text-[1rem]">
-					Scriptora harmonizes the best of seven book-generation systems into one enterprise studio: a locked story bible, twelve specialist agents, scene-level craft protocols, market intelligence, cover design and production-grade export.
+					Scriptora harmonizes the best of seven book-generation systems into one enterprise studio: a locked story bible, {agentCount} specialist agents, scene-level craft protocols, market intelligence, cover design and production-grade export.
 				</p>
 				<p class="mt-3 max-w-[520px] text-[0.94rem] leading-relaxed text-faint">
 					Not a prompt in a text box. A governed pipeline from concept to EPUB — with human approval at every gate.
@@ -144,7 +151,7 @@ let openFaq = $state(0);
 				</div>
 				<div class="-mt-1 flex items-center gap-2 rounded-full border border-line bg-panel/90 px-3.5 py-1.5 text-[0.8rem] text-muted shadow-xl backdrop-blur sm:text-[0.84rem]">
 					<span class="h-1.5 w-1.5 rounded-full bg-teal"></span>
-					<span class="mono">3</span> pages free · <span class="mono">₦5,000</span> to unlock
+					<span class="mono">{PREVIEW_PAGES}</span> pages free · <span class="mono">{price}</span> to unlock
 				</div>
 			</div>
 		</div>
@@ -152,7 +159,7 @@ let openFaq = $state(0);
 		<!-- metrics strip -->
 		<div class="relative border-y border-line bg-canvas-2/60">
 			<div class="mx-auto grid max-w-[1240px] grid-cols-2 divide-x divide-line px-5 sm:grid-cols-4">
-				{#each [['7', 'systems harmonized'], ['12', 'specialist agents'], ['8', 'craft protocols'], ['6', 'export formats']] as [n, label]}
+				{#each [['7', 'systems harmonized'], [String(agentCount), 'specialist agents'], ['8', 'craft protocols'], ['6', 'export formats']] as [n, label]}
 					<div class="px-4 py-6 text-center">
 						<p class="font-display text-[1.75rem] text-ink">{n}</p>
 						<p class="mt-0.5 text-[0.84rem] uppercase tracking-[0.12em] text-faint">{label}</p>
@@ -267,7 +274,7 @@ let openFaq = $state(0);
 				{#each [
 					{ k: 'Free preview', v: '3 pages', note: 'Every reader can open a book before paying' },
 					{ k: 'Specialist agents', v: '12', note: 'Narrow roles, shared canon, human gates' },
-					{ k: 'Cost per finished e-book', v: '₦5,000', note: 'One-time, from your E-WIN central wallet' }
+					{ k: 'Cost per finished e-book', v: price, note: 'One-time, from your E-WIN central wallet' }
 				] as stat}
 					<div class="card p-5">
 						<p class="text-[0.82rem] uppercase tracking-[0.14em] text-faint">{stat.k}</p>
@@ -286,9 +293,9 @@ let openFaq = $state(0);
 		<div class="relative mx-auto max-w-[1000px] px-5">
 			<div class="text-center">
 				<p class="eyebrow">Pay per finished book.</p>
-				<h2 class="mt-3 font-display text-[2.12rem] leading-tight sm:text-[2.75rem]">₦5,000 per e-book. Nothing until it's done.</h2>
+				<h2 class="mt-3 font-display text-[2.12rem] leading-tight sm:text-[2.75rem]">{price} per e-book. Nothing until it's done.</h2>
 				<p class="mx-auto mt-4 max-w-[560px] text-[0.95rem] leading-relaxed text-muted">
-					No subscriptions, seat fees or credit packs. Every completed e-book unlocks for ₦5,000, charged once from your E-WIN central wallet. Drafting, editing and design are free — you pay only when you decide to keep the finished book.
+					No subscriptions, seat fees or credit packs. Every completed e-book unlocks for {price}, charged once from your E-WIN central wallet. Drafting, editing and design are free — you pay only when you decide to keep the finished book.
 				</p>
 			</div>
 			<div class="mt-10 overflow-hidden rounded-2xl border border-gold/20 bg-gradient-to-b from-gold/[0.07] to-panel shadow-[0_30px_100px_-30px_rgba(224,184,114,.25)]">
@@ -299,12 +306,12 @@ let openFaq = $state(0);
 							<span class="text-[0.86rem] text-faint">NGN · Nigeria Naira only</span>
 						</div>
 						<div class="mt-4 flex items-baseline gap-2">
-							<span class="font-display text-[3.25rem] leading-none text-ink">₦5,000</span>
+							<span class="font-display text-[3.25rem] leading-none text-ink">{price}</span>
 							<span class="text-[0.94rem] text-muted">/ completed e-book</span>
 						</div>
-						<p class="mt-2 text-[0.9rem] text-faint">First 3 pages free · one-time charge from your E-WIN central wallet</p>
+						<p class="mt-2 text-[0.9rem] text-faint">First {PREVIEW_PAGES} pages free · one-time {price} charge from your E-WIN central wallet</p>
 						<div class="mt-7 grid gap-x-8 gap-y-2.5 sm:grid-cols-2">
-							{#each ['Unlimited drafts, edits & covers — free', 'All 12 specialist agents, free', 'All 8 craft protocols, free', 'Market & keyword intelligence, free', 'First 3 pages of every book — free', '₦5,000 once, when you unlock', 'EPUB 3, print PDF & source files included', 'Wallet receipt on every unlock', 'Refunded automatically on failed charges', 'Ecosystem-wide wallet, one balance'] as f}
+							{#each ['Unlimited drafts, edits & covers — free', `All ${agentCount} specialist agents, free`, 'All 8 craft protocols, free', 'Market & keyword intelligence, free', `First ${PREVIEW_PAGES} pages of every book — free`, `${price} once, when you unlock`, 'EPUB 3, print PDF & source files included', 'Wallet receipt on every unlock', 'Refunded automatically on failed charges', 'Ecosystem-wide wallet, one balance'] as f}
 								<span class="flex items-start gap-2 text-[0.9rem] text-muted"><Icon name="check" size={13} class="mt-0.5 shrink-0 text-teal" /> {f}</span>
 							{/each}
 						</div>
@@ -348,7 +355,7 @@ let openFaq = $state(0);
 			<div class="relative">
 				<p class="eyebrow">Your next book is already in there</p>
 				<h2 class="mx-auto mt-3 max-w-[640px] font-display text-[2rem] leading-tight sm:text-[2.75rem]">Stop prompting. Start publishing.</h2>
-				<p class="mx-auto mt-4 max-w-[480px] text-[0.94rem] leading-relaxed text-muted">Sign in, brief your first title, and read the opening three pages free. One unlock of ₦5,000 releases the finished e-book and every download format.</p>
+				<p class="mx-auto mt-4 max-w-[480px] text-[0.94rem] leading-relaxed text-muted">Sign in, brief your first title, and read the opening {PREVIEW_PAGES} pages free. One unlock of {price} releases the finished e-book and every download format.</p>
 				<div class="mt-7 flex flex-wrap justify-center gap-3">
 					<a class="btn btn-primary btn-lg" href="/login">Open your workspace <Icon name="arrow-right" size={15} /></a>
 				</div>

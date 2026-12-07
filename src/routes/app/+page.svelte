@@ -162,7 +162,7 @@ const stageIndex = (stage: string) => STAGES.findIndex((s) => s.key === stage);
 					<h2 class="mt-4 font-display text-[1.62rem] leading-tight text-ink">Your studio is empty — in the best way.</h2>
 					<p class="mt-2 max-w-[52ch] text-[0.9rem] leading-relaxed text-muted">Bring a brief. The pipeline builds the blueprint, drafts every chapter, audits continuity and designs the cover. You only pay when you unlock the finished book.</p>
 					<div class="mt-5 grid gap-2 sm:grid-cols-3">
-						{#each [['1', 'Brief', 'Title, audience, angle'], ['2', 'Draft', 'Agents write the manuscript'], ['3', 'Unlock', `${price} · full e-book`]] as [n, label, note]}
+						{#each [['1', 'Brief', 'Title, audience, angle'], ['2', 'Draft', 'Agents write the manuscript'], ['3', 'Unlock', `{price} · full e-book`]] as [n, label, note]}
 							<div class="rounded-lg border border-line bg-white/[0.02] p-3">
 								<span class="mono text-[0.78rem] text-gold">{n}</span>
 								<p class="mt-1 text-[0.88rem] text-ink">{label}</p>

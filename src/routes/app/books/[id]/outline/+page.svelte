@@ -43,7 +43,7 @@ function addChapter() {
 		part,
 		title: `Chapter ${n}`,
 		summary: 'New chapter — add a purpose and scene plan before drafting.',
-		purpose: 'TBD',
+		purpose: '',
 		pov: 'Third limited',
 		status: 'planned',
 		wordCount: 0,
@@ -93,7 +93,7 @@ function addChapter() {
 										<div class="grid gap-3 sm:grid-cols-[1fr_1fr]">
 											<div>
 												<p class="text-[0.78rem] uppercase tracking-[0.1em] text-faint">Purpose in the arc</p>
-												<p class="mt-1 text-[0.84rem] leading-relaxed text-muted">{ch.purpose}</p>
+												<p class="mt-1 text-[0.84rem] leading-relaxed text-muted">{ch.purpose || 'Not set yet — describe what this chapter must accomplish in the arc.'}</p>
 											</div>
 											<div>
 												<p class="text-[0.78rem] uppercase tracking-[0.1em] text-faint">Chapter summary</p>
