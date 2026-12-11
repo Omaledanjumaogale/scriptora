@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "Scriptora — the enterprise AI publishing studio. Harmonized from Smithbook, AI-Book-Generator, book-generator, writing-template-for-ai, LibriScribe, bookwriter and the awesome-ai-book-writing research.",
+  "description": "Scriptora \u2014 the enterprise AI publishing studio. Harmonized from Smithbook, AI-Book-Generator, book-generator, writing-template-for-ai, LibriScribe, bookwriter and the awesome-ai-book-writing research.",
   "scripts": {
     "dev": "vite dev",
     "build": "svelte-kit sync && vite build && node scripts/verify-static.mjs",
@@ -31,5 +31,9 @@
   "dependencies": {
     "convex": "^1.51.0",
     "jszip": "^3.10.2"
+  },
+  "overrides": {
+    "ws": "^8.23.1",
+    "undici": "^7.30.1"
   }
 }
