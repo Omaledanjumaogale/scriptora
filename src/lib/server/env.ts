@@ -1,5 +1,5 @@
-import { env as privateEnv } from '$env/dynamic/private';
-import { env as publicEnv } from '$env/dynamic/public';
+import * as env from '$app/env/private';
+import { env as publicEnv } from '$app/env/public';
 import type { RequestEvent } from '@sveltejs/kit';
 
 export type RuntimeEnv = Record<string, string | undefined>;
