@@ -1,5 +1,5 @@
 import * as env from '$app/env/private';
-import { env as publicEnv } from '$app/env/public';
+import * as publicEnv from '$app/env/public';
 import type { RequestEvent } from '@sveltejs/kit';
 
 export type RuntimeEnv = Record<string, string | undefined>;
@@ -7,7 +7,7 @@ export type RuntimeEnv = Record<string, string | undefined>;
 /** Cloudflare Pages bindings win over local `.env` in production. */
 export function runtimeEnv(event?: Pick<RequestEvent, 'platform'>): RuntimeEnv {
 	const platform = event?.platform as App.Platform | undefined;
-	return { ...(privateEnv as RuntimeEnv), ...(platform?.env ?? {}) };
+	return { ...(env as RuntimeEnv), ...(platform?.env ?? {}) };
 }
 
 export function publicValue(key: string, fallback = ''): string {
