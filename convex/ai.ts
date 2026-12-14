@@ -22,10 +22,19 @@ export const generateChapter = internalAction({
 		model: v.optional(v.string())
 	},
 	handler: async (_ctx, args) => {
-		const key = process.env.AGNES_AI_KEY;
-		if (!key) throw new Error('AGNES_AI_KEY is not configured');
-		const base = (process.env.AGNES_API_BASE_URL ?? DEFAULT_BASE).replace(/\/$/, '');
-		const model = args.model ?? process.env.AGNES_MODEL ?? DEFAULT_MODEL;
+		// Free-first: OpenCode Zen free models, then Agnes. No Workers AI here.
+		const attempts: { provider: string; key: string; base: string; model: string }[] = [];
+		if (process.env.OPENCODE_API_KEY) {
+			const zenBase = (process.env.OPENCODE_ZEN_BASE_URL ?? 'https://opencode.ai/zen/v1').replace(/\/$/, '');
+			for (const zenModel of (process.env.OPENCODE_ZEN_MODEL ?? 'deepseek-v4-flash-free,mimo-v2.5-free').split(',')) {
+				attempts.push({ provider: 'opencode_zen', key: process.env.OPENCODE_API_KEY, base: zenBase, model: zenModel.trim() });
+			}
+		}
+		if (process.env.AGNES_AI_KEY) {
+			attempts.push({ provider: 'agnes', key: process.env.AGNES_AI_KEY, base: (process.env.AGNES_API_BASE_URL ?? DEFAULT_BASE).replace(/\/$/, ''), model: args.model ?? process.env.AGNES_MODEL ?? DEFAULT_MODEL });
+		}
+		if (!attempts.length) throw new Error('No AI provider is configured (OPENCODE_API_KEY / AGNES_AI_KEY)');
+		const model = attempts[attempts.length - 1].model;
 		const target = Math.max(900, Math.min(args.targetWords || 2400, 8000));
 
 		const system = [
@@ -51,38 +60,31 @@ export const generateChapter = internalAction({
 			'Write the complete chapter now.'
 		].join('\n');
 
-		const res = await fetch(`${base}/chat/completions`, {
-			method: 'POST',
-			headers: {
-				Authorization: `Bearer ${key}`,
-				'Content-Type': 'application/json'
-			},
-			body: JSON.stringify({
-				model,
-				messages: [
-					{ role: 'system', content: system },
-					{ role: 'user', content: prompt }
-				],
-				temperature: 0.78,
-				max_tokens: Math.min(8192, Math.max(2048, Math.round(target * 1.7)))
-			})
-		});
-
-		if (!res.ok) {
-			const detail = await res.text();
-			throw new Error(`AGNES ${res.status}: ${detail.slice(0, 500)}`);
+		let lastError = 'AI providers failed';
+		for (const attempt of attempts) {
+			try {
+				const res = await fetch(`${attempt.base}/chat/completions`, {
+					method: 'POST',
+					headers: { Authorization: `Bearer ${attempt.key}`, 'Content-Type': 'application/json' },
+					body: JSON.stringify({
+						model: attempt.model,
+						messages: [
+							{ role: 'system', content: system },
+							{ role: 'user', content: prompt }
+						],
+						temperature: 0.78,
+						max_tokens: Math.min(8192, Math.max(2048, Math.round(target * 1.7)))
+					})
+				});
+				if (!res.ok) { lastError = `${attempt.provider.toUpperCase()} ${res.status}: ${(await res.text()).slice(0, 500)}`; continue; }
+				const body = (await res.json()) as { choices?: Array<{ message?: { content?: string } }>; usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number } };
+				const text = body.choices?.[0]?.message?.content?.trim();
+				if (!text) { lastError = `${attempt.provider} returned an empty completion`; continue; }
+				return { text, model: attempt.model, usage: body.usage ?? null, provider: attempt.provider };
+			} catch (error) {
+				lastError = error instanceof Error ? error.message : 'AI request failed';
+			}
 		}
-		const body = (await res.json()) as {
-			choices?: Array<{ message?: { content?: string } }>;
-			usage?: { prompt_tokens?: number; completion_tokens?: number; total_tokens?: number };
-		};
-		const text = body.choices?.[0]?.message?.content?.trim();
-		if (!text) throw new Error('AGNES returned an empty completion');
-		return {
-			text,
-			model,
-			usage: body.usage ?? null,
-			provider: 'agnes'
-		};
+		throw new Error(lastError);
 	}
 });
